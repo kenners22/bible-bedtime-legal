@@ -1,8 +1,9 @@
 // The two-minute sample player on story pages.
-// The shipped list (src/data/samples.json) is empty, so the real site shows no
-// player. The player itself is checked on a test-only build (dist-sample, made
-// by `npm run build:sample`) that lists a ten-second quiet stand-in for one
-// story and a missing file for another.
+// The shipped list (src/data/samples.json) covers all 34 stories, with their
+// audio files under public/samples/. A test-only build (dist-sample, made by
+// `npm run build:sample`) also lists a ten-second quiet stand-in for one story,
+// a missing file for another and no entry for the rest, so end-of-sample reset,
+// failed loads and the absent-player path are tested too.
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import fs from 'node:fs';
@@ -11,6 +12,7 @@ import path from 'node:path';
 const root = path.resolve(import.meta.dirname, '../..');
 const dist = path.join(root, 'dist');
 const distSample = path.join(root, 'dist-sample');
+const SHIPPED = 'http://127.0.0.1:18765';
 const SAMPLE = 'http://127.0.0.1:18766';
 const WITH = '/stories/genesis-creation-and-eden/';
 const MISSING = '/stories/noah-ark-and-rain/';
@@ -45,13 +47,38 @@ async function open(page, route, sounds = []) {
 }
 
 test.describe('the shipped site', () => {
-  test('the sample list is empty and no built page has a player', () => {
-    expect(JSON.parse(fs.readFileSync(path.join(root, 'src/data/samples.json'), 'utf8'))).toEqual([]);
+  test('every story page ships with its two-minute sample player, and no other page does', () => {
+    const list = JSON.parse(fs.readFileSync(path.join(root, 'src/data/samples.json'), 'utf8'));
+    const byId = new Map(list.map((entry) => [entry.id, entry]));
+    expect(list).toHaveLength(catalog.stories.length);
+    expect(byId.size).toBe(catalog.stories.length);
+
+    const storyPages = new Set(catalog.stories.map((st) => path.join('stories', st.id, 'index.html')));
+    for (const story of catalog.stories) {
+      const entry = byId.get(story.id);
+      expect(entry, story.id).toEqual({
+        id: story.id,
+        src: `/samples/${story.id}.m4a`,
+        seconds: 120,
+      });
+      const audioPath = path.join(dist, 'samples', `${story.id}.m4a`);
+      expect(fs.existsSync(audioPath), audioPath).toBe(true);
+      expect(fs.statSync(audioPath).size, story.id).toBeGreaterThan(100_000);
+
+      const rel = path.join('stories', story.id, 'index.html');
+      const html = fs.readFileSync(path.join(dist, rel), 'utf8');
+      expect(html, rel).toContain('data-sample');
+      expect(html, rel).toContain('<audio');
+      expect(html, rel).toContain('Hear the first two minutes');
+      expect(html, rel).toContain(`src="/samples/${story.id}.m4a"`);
+    }
+
     const pages = listHtml(dist);
     expect(pages.length).toBeGreaterThan(40);
     for (const file of pages) {
-      const html = fs.readFileSync(file, 'utf8');
       const rel = path.relative(dist, file);
+      if (storyPages.has(rel)) continue;
+      const html = fs.readFileSync(file, 'utf8');
       expect(html, rel).not.toContain('data-sample');
       expect(html, rel).not.toContain('<audio');
       expect(html, rel).not.toContain('Hear the first two minutes');
@@ -66,6 +93,9 @@ test.describe('the shipped site', () => {
     for (const entry of list) {
       expect(ids.has(entry.id), entry.id).toBe(true);
       expect(typeof entry.src, entry.id).toBe('string');
+      if (entry.src.startsWith('/')) {
+        expect(fs.existsSync(path.join(dist, entry.src.slice(1))), entry.src).toBe(true);
+      }
       // The resting time comes from the list and the count from the file: keep them the same.
       expect(entry.seconds, entry.id).toBe(120);
     }
@@ -79,11 +109,40 @@ test.describe('the shipped site', () => {
       data: html.match(/<script type="application\/ld\+json">.*?<\/script>/gs),
       banner: html.match(/<meta name="apple-itunes-app"[^>]*>/)[0],
     });
-    const rel = path.join('stories', 'genesis-creation-and-eden', 'index.html');
-    const plain = fs.readFileSync(path.join(dist, rel), 'utf8');
-    const withSample = fs.readFileSync(path.join(distSample, rel), 'utf8');
+    const rel = path.join('stories', 'david-and-goliath', 'index.html');
+    const withSample = fs.readFileSync(path.join(dist, rel), 'utf8');
+    const plain = fs.readFileSync(path.join(distSample, rel), 'utf8');
     expect(withSample).toContain('data-sample');
+    expect(plain).not.toContain('data-sample');
     expect(pick(withSample)).toEqual(pick(plain));
+  });
+
+  test('a shipped story page loads its real sample only on play, plays and pauses', async ({ page }) => {
+    const sounds = [];
+    const statuses = [];
+    await page.route('https://fonts.googleapis.com/**', (r) => r.abort());
+    await page.route('https://fonts.gstatic.com/**', (r) => r.abort());
+    await page.route('https://static.cloudflareinsights.com/**', (r) => r.abort());
+    page.on('request', (r) => { if (/\.(m4a|mp3|aac)(\?|$)/.test(r.url())) sounds.push(r.url()); });
+    page.on('response', (r) => { if (/\.(m4a|mp3|aac)(\?|$)/.test(r.url())) statuses.push(r.status()); });
+
+    await page.goto(`${SHIPPED}${WITH}`, { waitUntil: 'load' });
+    await page.waitForTimeout(500);
+    expect(sounds).toEqual([]);
+
+    const button = page.locator('[data-sample] button');
+    await expect(button).toBeVisible();
+    await button.click();
+    await expect(button).toHaveAttribute('data-state', 'playing');
+    expect(sounds.some((u) => u.endsWith('/samples/genesis-creation-and-eden.m4a'))).toBe(true);
+    await expect.poll(() => statuses.some((s) => s === 200 || s === 206)).toBe(true);
+    await expect.poll(() => page.locator('[data-sample] audio').evaluate((a) => a.currentTime)).toBeGreaterThan(0);
+    const duration = await page.locator('[data-sample] audio').evaluate((a) => a.duration);
+    expect(Math.round(duration)).toBe(120);
+
+    await button.click();
+    await expect(button).toHaveAttribute('data-state', 'paused');
+    await expectHeld(page);
   });
 });
 
@@ -223,10 +282,12 @@ test.describe('the player, on a test build with a stand-in sample', () => {
     for (const width of [390, 1280]) {
       await page.setViewportSize({ width, height: 900 });
       const heights = [];
-      for (const origin of [SAMPLE, 'http://127.0.0.1:18765']) {
-        await page.goto(`${origin}${WITH}`, { waitUntil: 'load' });
-        if (origin === SAMPLE) {
+      for (const origin of [SHIPPED, SAMPLE]) {
+        await page.goto(`${origin}${WITHOUT}`, { waitUntil: 'load' });
+        if (origin === SHIPPED) {
           await expect(page.locator('[data-sample]')).toBeHidden();
+        } else {
+          await expect(page.locator('[data-sample]')).toHaveCount(0);
         }
         heights.push(await page.evaluate(() => [document.documentElement.scrollHeight, document.querySelector('.story-p').getBoundingClientRect().top]));
       }
