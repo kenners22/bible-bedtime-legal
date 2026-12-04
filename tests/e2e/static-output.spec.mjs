@@ -38,12 +38,13 @@ const requiredAssets = [
   '/assets/favicon-20261127.png',
   '/assets/apple-touch-icon-20261127.png',
   '/assets/download-qr-20261127.svg',
-  '/assets/app/app-tonight-20261127.webp',
-  '/assets/app/app-daily-teaching-20261127.webp',
-  '/assets/app/app-stories-20261127.webp',
-  '/assets/app/app-genesis-20261127.webp',
-  '/assets/app/app-now-playing-20261127.webp',
-  '/assets/app/app-offline-audio-20261127.webp',
+  '/assets/app/app-tonight-20261204.webp',
+  '/assets/app/app-now-playing-20261204.webp',
+  '/assets/app/app-stories-20261204.webp',
+  '/assets/app/app-genesis-20261204.webp',
+  '/assets/app/app-daily-scripture-20261204.webp',
+  '/assets/app/app-sleep-timer-20261204.webp',
+  '/assets/app/app-saved-downloads-20261204.webp',
 ];
 
 const fontPages = [
