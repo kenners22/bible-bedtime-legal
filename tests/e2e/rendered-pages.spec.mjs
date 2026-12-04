@@ -99,7 +99,7 @@ test.describe('rendered pages', () => {
       const ctaBox = await cta.boundingBox();
       expect(ctaBox.y + ctaBox.height).toBeLessThanOrEqual(viewport.height);
 
-      const phone = page.locator('.hero-phones img[src="/assets/app/app-tonight-20261127.webp"]');
+      const phone = page.locator('.hero-phones img[src="/assets/app/app-tonight-20261204.webp"]');
       await expect(phone).toBeVisible();
       expect(await phone.evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
     });
@@ -113,7 +113,7 @@ test.describe('rendered pages', () => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await gotoLocal(page, '/download/');
 
-    const preview = page.locator('main img[src="/assets/app/app-tonight-20261127.webp"]');
+    const preview = page.locator('main img[src="/assets/app/app-tonight-20261204.webp"]');
     await expect(preview).toBeVisible();
     expect(await preview.evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
     expect(external).toEqual([]);
