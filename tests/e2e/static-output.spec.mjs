@@ -186,26 +186,27 @@ test.describe('static output contract', () => {
 
   test('English Android privacy page exists and covers the Google Play app, not the publishing accounts', () => {
     const html = fs.readFileSync(path.join(dist, 'privacy/bible-bedtimes-android/index.html'), 'utf8');
+    const normalized = html.replace(/\s+/g, ' ');
 
     expect(html).toContain('<html lang="en">');
     expect(html.match(/<h1[^>]*>([^<]+)<\/h1>/)[1]).toBe('Privacy policy');
     expect(html).toContain('<title>Bible Bedtimes Android Privacy Policy</title>');
     expect(html).toContain('https://biblebedtime.uk/privacy/bible-bedtimes-android/');
     expect(html).toContain('uk.biblebedtime</code>');
-    expect(html).toContain('HandyAndy3d');
-    expect(html).toContain('Last updated: 8 December 2026');
-    expect(html).toContain('sends no usage counts or telemetry');
-    expect(html).toContain('Advertising ID');
-    expect(html).toContain('https://content.biblebedtime.uk');
-    expect(html).toContain('Google Play Billing');
-    expect(html).toContain('RSA purchase signature');
-    expect(html).toContain('72 hours');
-    expect(html).toContain('POST_NOTIFICATIONS');
-    expect(html).toContain('datastore/user.preferences_pb');
-    expect(html).toContain('datastore/device.preferences_pb');
-    expect(html).toContain('noBackupFilesDir/offline-audio/');
-    expect(html).toContain('Google Play In-App Review');
-    expect(html).toContain('targets adults (18+)');
+    expect(normalized).toContain('HandyAndy3d');
+    expect(normalized).toContain('Last updated: 8 December 2026');
+    expect(normalized).toContain('sends no usage counts or telemetry');
+    expect(normalized).toContain('Advertising ID');
+    expect(normalized).toContain('https://content.biblebedtime.uk');
+    expect(normalized).toContain('Google Play Billing');
+    expect(normalized).toContain('RSA purchase signature');
+    expect(normalized).toContain('72 hours');
+    expect(normalized).toContain('POST_NOTIFICATIONS');
+    expect(normalized).toContain('datastore/user.preferences_pb');
+    expect(normalized).toContain('datastore/device.preferences_pb');
+    expect(normalized).toContain('noBackupFilesDir/offline-audio/');
+    expect(normalized).toContain('Google Play In-App Review');
+    expect(normalized).toContain('targets adults (18+)');
     expect(html).toContain('https://play.google.com/store/account/subscriptions');
     expect(html).toContain('https://support.google.com/googleplay/answer/2479637');
     expect(html).toContain('mailto:andydunn@mail.grokbot.com');
@@ -213,9 +214,9 @@ test.describe('static output contract', () => {
     expect(html).toContain('href="/privacy/bible-bedtimes-ios/"');
     expect(html).toContain('href="/privacy/bible-bedtime-espanol-ios/"');
     expect(html).toContain('href="/privacy/"');
-    expect(html).not.toContain('OAuth tokens');
-    expect(html).not.toContain('official TikTok profile');
-    expect(html).not.toContain('Signpost Digital Ltd');
+    expect(normalized).not.toContain('OAuth tokens');
+    expect(normalized).not.toContain('official TikTok profile');
+    expect(normalized).not.toContain('Signpost Digital Ltd');
   });
 
   test('footer Privacy opens the English app policy on English pages and the Spanish one on Spanish pages', () => {
