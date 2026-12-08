@@ -52,6 +52,7 @@ const fontPages = [
   'download/index.html',
   'terms/index.html',
   'privacy/index.html',
+  'privacy/bible-bedtimes-android/index.html',
   'privacy/bible-bedtimes-ios/index.html',
   'privacy/bible-bedtime-espanol-ios/index.html',
   'app/index.html',
@@ -183,33 +184,104 @@ test.describe('static output contract', () => {
     expect(html).not.toContain('official TikTok profile');
   });
 
+  test('English Android privacy page exists and covers the Google Play app, not the publishing accounts', () => {
+    const html = fs.readFileSync(path.join(dist, 'privacy/bible-bedtimes-android/index.html'), 'utf8');
+    const normalized = html.replace(/\s+/g, ' ');
+
+    expect(html).toContain('<html lang="en">');
+    expect(html.match(/<h1[^>]*>([^<]+)<\/h1>/)[1]).toBe('Privacy policy');
+    expect(html).toContain('<title>Bible Bedtimes Android Privacy Policy</title>');
+    expect(html).toContain('https://biblebedtime.uk/privacy/bible-bedtimes-android/');
+    expect(html).toContain('uk.biblebedtime</code>');
+    expect(normalized).toContain('HandyAndy3d');
+    expect(normalized).toContain('Last updated: 8 December 2026');
+    expect(normalized).toContain('sends no usage counts or telemetry');
+    expect(normalized).toContain('Advertising ID');
+    expect(normalized).toContain('https://content.biblebedtime.uk');
+    expect(normalized).toContain('Google Play Billing');
+    expect(normalized).toContain('RSA purchase signature');
+    expect(normalized).toContain('72 hours');
+    expect(normalized).toContain('POST_NOTIFICATIONS');
+    expect(normalized).toContain('datastore/user.preferences_pb');
+    expect(normalized).toContain('datastore/device.preferences_pb');
+    expect(normalized).toContain('noBackupFilesDir/offline-audio/');
+    expect(normalized).toContain('Google Play In-App Review');
+    expect(normalized).toContain('targets adults (18+)');
+    expect(html).toContain('https://play.google.com/store/account/subscriptions');
+    expect(html).toContain('https://support.google.com/googleplay/answer/2479637');
+    expect(html).toContain('mailto:andydunn@mail.grokbot.com');
+    expect(html).toContain('href="/support/"');
+    expect(html).toContain('href="/privacy/bible-bedtimes-ios/"');
+    expect(html).toContain('href="/privacy/bible-bedtime-espanol-ios/"');
+    expect(html).toContain('href="/privacy/"');
+    expect(normalized).not.toContain('OAuth tokens');
+    expect(normalized).not.toContain('official TikTok profile');
+    expect(normalized).not.toContain('Signpost Digital Ltd');
+  });
+
   test('footer Privacy opens the English app policy on English pages and the Spanish one on Spanish pages', () => {
     const footerPrivacy = (rel) => {
       const html = fs.readFileSync(path.join(dist, rel), 'utf8');
       const footer = html.match(/<footer[\s\S]*<\/footer>/)[0];
       return [...footer.matchAll(/href="(\/privacy\/[^"]*)"/g)].map((m) => m[1]);
     };
-    for (const rel of ['index.html', 'terms/index.html', 'privacy/index.html', 'privacy/bible-bedtimes-ios/index.html']) {
+    for (const rel of ['index.html', 'terms/index.html', 'privacy/index.html', 'privacy/bible-bedtimes-android/index.html', 'privacy/bible-bedtimes-ios/index.html']) {
       expect(footerPrivacy(rel), rel).toEqual(['/privacy/bible-bedtimes-ios/']);
     }
     expect(footerPrivacy('privacy/bible-bedtime-espanol-ios/index.html')).toEqual(['/privacy/bible-bedtime-espanol-ios/']);
   });
 
-  test('/privacy/ points app users to the English app policy', () => {
+  test('/privacy/ points app users to the Android and iOS policies at the top', () => {
     const html = fs.readFileSync(path.join(dist, 'privacy/index.html'), 'utf8');
     const main = html.match(/<main[\s\S]*<\/main>/)[0];
+    expect(main).toContain('Last updated: 8 December 2026');
+    expect(main).toContain('uk.biblebedtime');
+    expect(main).toContain('HandyAndy3d');
+    expect(main).toContain('href="/privacy/bible-bedtimes-android/">Bible Bedtimes Android Privacy Policy</a>');
     expect(main).toContain('Looking for the Bible Bedtimes iPhone and iPad app policy?');
     expect(main).toContain('href="/privacy/bible-bedtimes-ios/">Bible Bedtimes iOS Privacy Policy</a>');
+    expect(main.indexOf('href="/privacy/bible-bedtimes-android/"')).toBeLessThan(main.indexOf('Information We Access'));
+    expect(main).toContain('mailto:andydunn@mail.grokbot.com');
   });
 
-  test('the Spanish app policy stays linked from the English pages a visitor can reach', () => {
-    for (const rel of ['privacy/index.html', 'privacy/bible-bedtimes-ios/index.html']) {
+  test('/terms/ covers the Bible Bedtimes app and Premium on Google Play while keeping social-channel terms', () => {
+    const html = fs.readFileSync(path.join(dist, 'terms/index.html'), 'utf8');
+    const main = html.match(/<main[\s\S]*<\/main>/)[0];
+    expect(main).toContain('Last updated: 8 December 2026');
+    expect(main).toContain('Bible Bedtimes App and Premium on Google Play');
+    expect(main).toContain('uk.biblebedtime</code>');
+    expect(main).toContain('HandyAndy3d');
+    expect(main).toContain('auto-renewing subscription');
+    expect(main).toContain('14-day free trial');
+    expect(main).toContain('renews automatically');
+    expect(main).toContain('https://play.google.com/store/account/subscriptions');
+    expect(main).toContain('https://support.google.com/googleplay/answer/2479637');
+    expect(main).toContain('Use of Content');
+    expect(main).toContain('Official Channels');
+    expect(main).toContain('Platform Terms');
+    expect(main).toContain('mailto:andydunn@mail.grokbot.com');
+  });
+
+  test('/support/ covers Android and Google Play manage, cancel, restore, and contact email', () => {
+    const html = fs.readFileSync(path.join(dist, 'support/index.html'), 'utf8');
+    const main = html.match(/<main[\s\S]*<\/main>/)[0];
+    expect(main).toContain('Last updated: 8 December 2026');
+    expect(main).toContain('Android and Google Play');
+    expect(main).toContain('Settings → Restore purchases');
+    expect(main).toContain('https://play.google.com/store/account/subscriptions');
+    expect(main).toContain('https://support.google.com/googleplay/answer/2479637');
+    expect(main).toContain('href="/privacy/bible-bedtimes-android/"');
+    expect(main).toContain('mailto:andydunn@mail.grokbot.com');
+  });
+
+  test('the app privacy policies stay linked from the English pages, llms.txt, and sitemap', () => {
+    for (const rel of ['privacy/index.html', 'privacy/bible-bedtimes-ios/index.html', 'privacy/bible-bedtimes-android/index.html']) {
       const html = fs.readFileSync(path.join(dist, rel), 'utf8');
       expect(html, rel).toContain('href="/privacy/bible-bedtime-espanol-ios/"');
     }
     const llms = fs.readFileSync(path.join(dist, 'llms.txt'), 'utf8');
     const sitemap = fs.readFileSync(path.join(dist, 'sitemap-0.xml'), 'utf8');
-    for (const slug of ['privacy/bible-bedtimes-ios', 'privacy/bible-bedtime-espanol-ios']) {
+    for (const slug of ['privacy/bible-bedtimes-android', 'privacy/bible-bedtimes-ios', 'privacy/bible-bedtime-espanol-ios']) {
       expect(llms, slug).toContain(`(https://biblebedtime.uk/${slug}/)`);
       expect(sitemap, slug).toContain(`<loc>https://biblebedtime.uk/${slug}/</loc>`);
     }
@@ -312,7 +384,8 @@ test.describe('static output contract', () => {
       .filter((url) => url.startsWith('https://biblebedtime.uk/'))
       .filter((url) => !distPathForHref(new URL(url).pathname));
     expect(missing).toEqual([]);
-    expect(text).not.toMatch(/Android|5-star/i);
+    expect(text).not.toMatch(/5-star/i);
+    expect(text.split('## About and help')[0]).not.toMatch(/Android/i);
     expect(text).toContain('Bible Bedtimes is a different app from ‘Bedtime Bible’.');
     expect(text).toContain('£4.99 / $4.99 a month or £34.99 / $34.99 a year, each with a 2-week free trial');
     expect(text).toContain('Christian sleep app');

@@ -31,6 +31,15 @@ jobs:
       # Lighthouse scores are too noisy on shared runners to gate on;
       # run that spec locally via `npm test`.
       - run: npx playwright test --grep-invert lighthouse
+      - name: Capture pull request screenshots
+        if: always() && github.event_name == 'pull_request' && hashFiles('dist/index.html') != ''
+        run: node scripts/capture-pr-shots.mjs
+      - uses: actions/upload-artifact@v4
+        if: always() && github.event_name == 'pull_request' && hashFiles('pr-screenshots/*.png') != ''
+        with:
+          name: pr-screenshots
+          path: pr-screenshots/
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
