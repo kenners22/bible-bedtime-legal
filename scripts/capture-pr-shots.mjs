@@ -109,6 +109,25 @@ try {
       await openPage(page, `${mainServer.origin}${target.route}`);
       await page.screenshot({ path: path.join(outDir, `${target.name}-${vp.label}.png`) });
       if (target.full) {
+        await page.evaluate(async () => {
+          for (const img of document.querySelectorAll('img[loading="lazy"]')) {
+            img.loading = 'eager';
+            img.scrollIntoView();
+          }
+          window.scrollTo(0, 0);
+          await Promise.all(
+            [...document.querySelectorAll('img')].map((img) =>
+              img.complete
+                ? Promise.resolve()
+                : new Promise((resolve) => {
+                    img.addEventListener('load', resolve, { once: true });
+                    img.addEventListener('error', resolve, { once: true });
+                    setTimeout(resolve, 3000);
+                  }),
+            ),
+          );
+        });
+        await page.waitForTimeout(150);
         await page.screenshot({ path: path.join(outDir, `${target.name}-${vp.label}-full.png`), fullPage: true });
       }
     }
