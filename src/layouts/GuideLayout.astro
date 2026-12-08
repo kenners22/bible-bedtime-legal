@@ -22,6 +22,8 @@ interface Props {
   datePublished?: string;
   ctaHeading?: string;
   ctaText?: string;
+  ctaImage?: string;
+  ctaImageAlt?: string;
   /** Links to jump to a part of the page, shown as pills under the intro. */
   jump?: { label: string; href: string }[];
   /** The page places its own app panel, so the layout leaves its one out. */
@@ -30,7 +32,7 @@ interface Props {
   wide?: boolean;
 }
 
-const { title, description, eyebrow, heading, intro, crumb, campaign, faqs, datePublished = '2026-09-18', ctaHeading, ctaText, jump = [], ctaInline = false, wide = false } = Astro.props;
+const { title, description, eyebrow, heading, intro, crumb, campaign, faqs, datePublished = '2026-09-18', ctaHeading, ctaText, ctaImage, ctaImageAlt, jump = [], ctaInline = false, wide = false } = Astro.props;
 const url = new URL(Astro.url.pathname, Astro.site).href;
 const related = guides.filter((g) => g.href !== Astro.url.pathname);
 // The page's last change from git, as in the sitemap; the publish date without
@@ -85,6 +87,7 @@ const jsonLd = [
           <p class="eyebrow mt-4 sm:mt-6">{eyebrow}</p>
           <h1 class="h1-page mt-4">{heading}</h1>
           <p class="lead mt-4 sm:mt-[22px] max-w-[34em]">{intro}</p>
+          <slot name="hero" />
           {jump.length > 0 && (
             <nav aria-label="On this page" class="mt-6 sm:mt-[30px] flex flex-wrap gap-2 sm:gap-2.5">
               {jump.map((j) => <a href={j.href} class="pill-link">{j.label}</a>)}
@@ -98,7 +101,7 @@ const jsonLd = [
       <article class:list={['guide', !wide && 'measure']}>
         <slot />
 
-        {!ctaInline && <div class="measure"><AppCta campaign={campaign} heading={ctaHeading} text={ctaText} /></div>}
+        {!ctaInline && <div class="measure"><AppCta campaign={campaign} heading={ctaHeading} text={ctaText} image={ctaImage} imageAlt={ctaImageAlt} /></div>}
 
         <section aria-labelledby="faq-heading" class="measure">
           <h2 id="faq-heading">Questions</h2>

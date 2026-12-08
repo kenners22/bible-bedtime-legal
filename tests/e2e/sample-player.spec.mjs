@@ -47,13 +47,20 @@ async function open(page, route, sounds = []) {
 }
 
 test.describe('the shipped site', () => {
-  test('every story page ships with its two-minute sample player, and no other page does', () => {
+  test('every story page and the two featured guides ship with a two-minute sample player, and no other page does', () => {
     const list = JSON.parse(fs.readFileSync(path.join(root, 'src/data/samples.json'), 'utf8'));
     const byId = new Map(list.map((entry) => [entry.id, entry]));
     expect(list).toHaveLength(catalog.stories.length);
     expect(byId.size).toBe(catalog.stories.length);
 
-    const storyPages = new Set(catalog.stories.map((st) => path.join('stories', st.id, 'index.html')));
+    const guideSamples = new Map([
+      [path.join('bedtime-prayers-for-adults', 'index.html'), 'psalm-23-the-shepherd'],
+      [path.join('bible-sleep-stories', 'index.html'), 'genesis-creation-and-eden'],
+    ]);
+    const pagesWithSamples = new Set([
+      ...catalog.stories.map((st) => path.join('stories', st.id, 'index.html')),
+      ...guideSamples.keys(),
+    ]);
     for (const story of catalog.stories) {
       const entry = byId.get(story.id);
       expect(entry, story.id).toEqual({
@@ -73,11 +80,19 @@ test.describe('the shipped site', () => {
       expect(html, rel).toContain(`src="/samples/${story.id}.m4a"`);
     }
 
+    for (const [rel, storyId] of guideSamples) {
+      const html = fs.readFileSync(path.join(dist, rel), 'utf8');
+      expect(html, rel).toContain('data-sample');
+      expect(html, rel).toContain('<audio');
+      expect(html, rel).toContain('Hear the first two minutes');
+      expect(html, rel).toContain(`src="/samples/${storyId}.m4a"`);
+    }
+
     const pages = listHtml(dist);
     expect(pages.length).toBeGreaterThan(40);
     for (const file of pages) {
       const rel = path.relative(dist, file);
-      if (storyPages.has(rel)) continue;
+      if (pagesWithSamples.has(rel)) continue;
       const html = fs.readFileSync(file, 'utf8');
       expect(html, rel).not.toContain('data-sample');
       expect(html, rel).not.toContain('<audio');
@@ -182,13 +197,23 @@ test.describe('the player, on a test build with a stand-in sample', () => {
     await expect(button).toHaveAttribute('aria-label', `Play the first two minutes of ${TITLE}`);
     await expectHeld(page);
 
-    // Play on to the end (the stand-in is ten seconds): the card goes back to the start.
+    // Play on to the end (the stand-in is ten seconds): the card goes back to the start
+    // and the calm inline "keep listening" bar appears below it.
     await button.click();
     await expect(button).toHaveAttribute('data-state', 'playing');
     await expect(button).toHaveAttribute('data-state', 'paused', { timeout: 15_000 });
     await expect(page.locator('[data-sample-time]')).toHaveText('2:00');
     await expect(page.locator('[data-sample-fill]')).toHaveAttribute('style', /width: 0%/);
     await expect(page.locator('[data-sample-error]')).toBeEmpty();
+
+    const ended = page.locator('[data-sample-ended]');
+    await expect(ended).toBeVisible();
+    await expect(ended).toContainText(TITLE);
+    await expect(ended).toContainText('Keep listening in the free app');
+    await expect(ended.locator('a.btn-gold')).toHaveAttribute('href', /ct=site_st_genesis/);
+    await ended.locator('[data-sample-dismiss]').click();
+    await expect(ended).toBeHidden();
+    await expect(button).toBeFocused();
   });
 
   test('it works from the keyboard, and a screen reader hears the time left', async ({ page }) => {

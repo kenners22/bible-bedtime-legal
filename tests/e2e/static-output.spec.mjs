@@ -228,9 +228,9 @@ test.describe('static output contract', () => {
     expect(download).toContain(listing);
     expect(download).toContain('Three complete stories');
     expect(download).not.toMatch(/Android|5-star/i);
-    // The one mention of a trial is the site's own price line, as on the home page.
-    expect(download.match(/free trial/gi)).toHaveLength(1);
-    expect(download).toContain('£4.99 / $4.99 a month or £34.99 / $34.99 a year, each with a 2-week free trial. Apple shows your local price before you subscribe.');
+    // Both App Store buttons carry the shared trial line, and Premium repeats the 14-day free trial.
+    expect(download.match(/14-day free trial/gi)).toHaveLength(3);
+    expect(download).toContain('£4.99 / $4.99 a month or £34.99 / $34.99 a year, each with a 14-day free trial. Apple shows your local price before you subscribe.');
     expect(download).not.toContain('mzstatic.com');
     expect(legacy).toContain('Open TikTok');
     expect(spanishPrivacy).toContain('Empieza gratis');
@@ -286,7 +286,8 @@ test.describe('static output contract', () => {
     expect(verses).toContain('I will both lay me down in peace, and sleep: for thou, LORD, only makest me dwell in safety.');
     const stories = fs.readFileSync(path.join(dist, 'bible-sleep-stories/index.html'), 'utf8');
     expect(stories).toContain('Genesis — Creation and Eden');
-    expect(stories).not.toMatch(/Android|5-star|free trial/i);
+    expect(stories).not.toMatch(/Android|5-star/i);
+    expect(stories).toContain('Three stories stay free. Premium has a 14-day free trial for eligible new subscribers, then renews unless you cancel.');
   });
 
   test('meta descriptions are 160 characters or fewer', () => {
@@ -315,7 +316,7 @@ test.describe('static output contract', () => {
     expect(missing).toEqual([]);
     expect(text).not.toMatch(/Android|5-star/i);
     expect(text).toContain('Bible Bedtimes is a different app from ‘Bedtime Bible’.');
-    expect(text).toContain('£4.99 / $4.99 a month or £34.99 / $34.99 a year, each with a 2-week free trial');
+    expect(text).toContain('£4.99 / $4.99 a month or £34.99 / $34.99 a year, each with a 14-day free trial');
     expect(text).toContain('Christian sleep app');
     expect(text).toContain('All night (up to 10 hours)');
     expect(text).toContain('Made in the UK');

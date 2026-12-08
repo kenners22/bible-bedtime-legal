@@ -1,0 +1,47 @@
+---
+// A small build-time QR code for laptop visitors, hidden on phones.
+// Generates an inline SVG directly from the page's tracked App Store link,
+// with no remote image and no client-side JavaScript.
+import { qrSvgData } from '../lib/qr';
+
+interface Props {
+  url: string;
+  caption?: string;
+  compact?: boolean;
+  class?: string;
+}
+
+const {
+  url,
+  caption = 'On a laptop? Scan with your iPhone’s camera.',
+  compact = false,
+  class: className = '',
+} = Astro.props;
+
+const qr = qrSvgData(url);
+const svgSize = compact ? 92 : 96;
+---
+<div
+  class:list={[
+    'qr-card hidden lg:flex items-center rounded-[18px] border border-cream/[0.12] bg-night-raised',
+    compact ? 'flex-col gap-1.5 p-2.5 text-center w-[116px]' : 'gap-3.5 py-2.5 pl-2.5 pr-4 max-w-[290px]',
+    className,
+  ]}
+  data-qr
+  data-qr-link={url}
+>
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox={qr.viewBox}
+    width={svgSize}
+    height={svgSize}
+    role="img"
+    aria-label="QR code for Bible Bedtimes on the App Store"
+    shape-rendering="crispEdges"
+    class="shrink-0 rounded-[10px]"
+  >
+    <rect width={qr.size} height={qr.size} fill="#F3E7D3" />
+    <path d={qr.path} fill="#071426" />
+  </svg>
+  <p class:list={['text-cream/[0.82]', compact ? 'text-[13px] leading-snug' : 'small']}>{caption}</p>
+</div>

@@ -1,5 +1,7 @@
 ---
 import { appStoreLink } from '../lib/appstore';
+import { TRIAL_NOTE } from '../lib/site';
+import QrCode from './QrCode.astro';
 const appStore = appStoreLink('site_home_hero');
 ---
 <section class="relative isolate overflow-hidden">
@@ -27,15 +29,22 @@ const appStore = appStoreLink('site_home_hero');
       <p class="lead mt-4 sm:mt-6 max-w-[34em]">
         Bible Bedtimes is a Christian sleep app of calm Bible stories read aloud, with tonight’s Scripture passage and a gentle Daily Teaching, together in one quiet app.
       </p>
-      <div class="mt-7 sm:mt-8 flex flex-col sm:flex-row sm:flex-wrap gap-3 sm:gap-[14px]">
-        <a href={appStore} class="btn-gold">Download on the App Store</a>
-        <a href="#inside" class="btn-outline">See inside the app</a>
+      <div class="mt-7 sm:mt-8" data-app-cta>
+        <div class="flex flex-col sm:flex-row sm:flex-wrap gap-3 sm:gap-[14px]">
+          <a href={appStore} class="btn-gold">Download on the App Store</a>
+          <a href="#inside" class="btn-outline">See inside the app</a>
+        </div>
+        <div class="mt-5 flex flex-col lg:flex-row lg:items-center gap-4 lg:gap-5">
+          <div class="min-w-0">
+            <p class="small text-cream/[0.82]" data-trial-note>{TRIAL_NOTE}</p>
+            <ul class="mt-3 flex flex-col sm:flex-row sm:flex-wrap gap-x-[22px] gap-y-2 small text-cream/75">
+              <li class="flex items-center gap-2"><span aria-hidden="true" class="h-[7px] w-[7px] rounded-full bg-gold"></span>Free to download</li>
+              <li class="flex items-center gap-2"><span aria-hidden="true" class="h-[7px] w-[7px] rounded-full bg-gold"></span>Sleep timer included</li>
+            </ul>
+          </div>
+          <QrCode url={appStore} compact caption="Scan on iPhone" class="shrink-0" />
+        </div>
       </div>
-      <ul class="mt-6 flex flex-col sm:flex-row sm:flex-wrap gap-x-[22px] gap-y-2 small text-cream/[0.82]">
-        <li class="flex items-center gap-2"><span aria-hidden="true" class="h-[7px] w-[7px] rounded-full bg-gold"></span>Free to download</li>
-        <li class="flex items-center gap-2"><span aria-hidden="true" class="h-[7px] w-[7px] rounded-full bg-gold"></span>Three complete stories free</li>
-        <li class="flex items-center gap-2"><span aria-hidden="true" class="h-[7px] w-[7px] rounded-full bg-gold"></span>Optional Premium</li>
-      </ul>
     </div>
 
     <div class="hero-phones relative mx-auto w-full max-w-[360px] sm:max-w-[460px] h-[470px] sm:h-[560px]">

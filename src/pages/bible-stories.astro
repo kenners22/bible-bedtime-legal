@@ -4,7 +4,7 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import kjv from '../data/kjv.json';
 import { stories, storyHref, sections, sectionOf, isFree } from '../lib/stories';
-import { abs } from '../lib/site';
+import { abs, TRIAL_NOTE } from '../lib/site';
 import { appStoreLink } from '../lib/appstore';
 
 const total = stories.length;
@@ -69,13 +69,16 @@ const breadcrumbJsonLd = {
           carry hope across generations. Bible Bedtimes retells {total} of them calmly, to
           listen to at the end of the day, and {free.length} are free.
         </p>
-        <div class="mt-[26px] sm:mt-8 flex flex-col sm:flex-row sm:flex-wrap gap-3 sm:gap-[14px]">
-          <a href={appStoreLink('site_bible_stories')} class="btn-gold">
-            Download on the App Store
-          </a>
-          <a href="/stories/" class="btn-outline">
-            Browse all {total} stories
-          </a>
+        <div class="mt-[26px] sm:mt-8" data-app-cta>
+          <div class="flex flex-col sm:flex-row sm:flex-wrap gap-3 sm:gap-[14px]">
+            <a href={appStoreLink('site_bible_stories')} class="btn-gold">
+              Download on the App Store
+            </a>
+            <a href="/stories/" class="btn-outline">
+              Browse all {total} stories
+            </a>
+          </div>
+          <p class="mt-3.5 small text-cream/[0.82]" data-trial-note>{TRIAL_NOTE}</p>
         </div>
       </div></div>
     </section>

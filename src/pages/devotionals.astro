@@ -3,6 +3,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import { appStoreLink } from '../lib/appstore';
+import { TRIAL_NOTE } from '../lib/site';
 
 const title = 'Devotionals | Bible Bedtimes';
 const description = 'Read a complete Scripture passage and Daily Teaching free in Bible Bedtimes. Premium adds access to the teaching archive, prayers and closing blessings.';
@@ -38,13 +39,16 @@ const parts = [
           passage and Daily Teaching are free; Premium adds prayers, closing blessings
           and a teaching archive when you want to go further.
         </p>
-        <div class="mt-[26px] sm:mt-8 flex flex-col sm:flex-row sm:flex-wrap gap-3 sm:gap-[14px]">
-          <a href="/daily-scriptures/" class="btn-gold">
-            Read sample Scripture
-          </a>
-          <a href={appStoreLink('site_devotionals')} class="btn-outline">
-            Download on the App Store
-          </a>
+        <div class="mt-[26px] sm:mt-8" data-app-cta>
+          <div class="flex flex-col sm:flex-row sm:flex-wrap gap-3 sm:gap-[14px]">
+            <a href="/daily-scriptures/" class="btn-gold">
+              Read sample Scripture
+            </a>
+            <a href={appStoreLink('site_devotionals')} class="btn-outline">
+              Download on the App Store
+            </a>
+          </div>
+          <p class="mt-3.5 small text-cream/[0.82]" data-trial-note>{TRIAL_NOTE}</p>
         </div>
       </div></div>
     </section>

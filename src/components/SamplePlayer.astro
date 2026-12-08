@@ -1,33 +1,75 @@
 ---
 // A story's two-minute sample: a round gold play button, a thin progress line
 // and the time left. Nothing loads until play is pressed, nothing plays by
-// itself, and pressing again pauses. Without JavaScript the card stays hidden
-// and takes no room (its margin is its own, so it goes with it).
+// itself, and pressing again pauses. When a sample ends, a calm inline bar
+// invites the listener to keep listening in the free app (dismissible, never
+// a pop-up). Without JavaScript the wrapper stays hidden and takes no room.
 import { type Sample, clock } from '../lib/samples';
+import { TRIAL_NOTE } from '../lib/site';
 
-interface Props { sample: Sample; title: string }
-const { sample, title } = Astro.props;
+interface Props {
+  sample: Sample;
+  title: string;
+  /** Tracked App Store link for the post-sample bar (the page's own ct= and any ppid). */
+  appUrl: string;
+  /** Optional story label shown inside the player on pages whose H1 is not the story title. */
+  label?: string;
+}
+
+const { sample, title, appUrl, label } = Astro.props;
 const total = clock(sample.seconds);
 ---
-<div class="sample panel" data-sample data-seconds={sample.seconds} hidden>
-  <button
-    type="button"
-    class="sample-play"
-    data-state="paused"
-    data-play-label={`Play the first two minutes of ${title}`}
-    data-pause-label={`Pause the first two minutes of ${title}`}
-    aria-label={`Play the first two minutes of ${title}`}
-  >
-    <svg class="sample-icon-play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" fill="currentColor" /></svg>
-    <svg class="sample-icon-pause" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" /><rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" /></svg>
-  </button>
-  <div class="sample-m">
-    <p class="h3-page">Hear the first two minutes</p>
-    <span class="sample-track" aria-hidden="true"><i data-sample-fill></i></span>
+<div class="sample-wrap" data-sample-wrap hidden>
+  <div class="sample panel" data-sample data-seconds={sample.seconds} data-title={title} hidden>
+    <button
+      type="button"
+      class="sample-play"
+      data-state="paused"
+      data-play-label={`Play the first two minutes of ${title}`}
+      data-pause-label={`Pause the first two minutes of ${title}`}
+      aria-label={`Play the first two minutes of ${title}`}
+    >
+      <svg class="sample-icon-play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" fill="currentColor" /></svg>
+      <svg class="sample-icon-pause" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" /><rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" /></svg>
+    </button>
+    <div class="sample-m">
+      <p class="h3-page">Hear the first two minutes</p>
+      {label && <p class="sample-label small">{label}</p>}
+      <span class="sample-track" aria-hidden="true"><i data-sample-fill></i></span>
+    </div>
+    <p class="sample-time small"><span class="sr-only">Time left: </span><span data-sample-time data-total={total}>{total}</span></p>
+    <p class="sample-error small" data-sample-error role="status"></p>
+    <audio preload="none" src={sample.src} data-sample-audio></audio>
   </div>
-  <p class="sample-time small"><span class="sr-only">Time left: </span><span data-sample-time data-total={total}>{total}</span></p>
-  <p class="sample-error small" data-sample-error role="status"></p>
-  <audio preload="none" src={sample.src} data-sample-audio></audio>
+
+  <div
+    class="sample-ended panel"
+    data-sample-ended
+    data-app-cta
+    role="region"
+    aria-label={`Keep listening to ${title}`}
+    hidden
+  >
+    <div class="sample-ended-head">
+      <div class="min-w-0">
+        <p class="font-serif font-semibold text-[22px] leading-snug text-cream" data-sample-ended-title>{title}</p>
+        <p class="mt-0.5 small text-cream/[0.82]">Keep listening in the free app</p>
+      </div>
+      <button
+        type="button"
+        class="sample-dismiss"
+        data-sample-dismiss
+        aria-label={`Dismiss keep listening bar for ${title}`}
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
+    </div>
+    <div class="mt-3.5">
+      <a href={appUrl} class="btn-gold w-full sm:w-auto">Download on the App Store</a>
+      <p class="mt-2.5 small text-cream/[0.82]" data-trial-note>{TRIAL_NOTE}</p>
+    </div>
+  </div>
+  <span class="sr-only" aria-live="polite" data-sample-live></span>
 </div>
 
 <script>
@@ -37,18 +79,29 @@ const total = clock(sample.seconds);
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   };
 
-  for (const card of document.querySelectorAll<HTMLElement>('[data-sample]')) {
+  const allAudios = [...document.querySelectorAll<HTMLAudioElement>('[data-sample-audio]')];
+
+  for (const wrap of document.querySelectorAll<HTMLElement>('[data-sample-wrap]')) {
+    const card = wrap.querySelector<HTMLElement>('[data-sample]')!;
     const button = card.querySelector<HTMLButtonElement>('.sample-play')!;
     const audio = card.querySelector<HTMLAudioElement>('[data-sample-audio]')!;
     const fill = card.querySelector<HTMLElement>('[data-sample-fill]')!;
     const time = card.querySelector<HTMLElement>('[data-sample-time]')!;
     const error = card.querySelector<HTMLElement>('[data-sample-error]')!;
+    const endedBar = wrap.querySelector<HTMLElement>('[data-sample-ended]');
+    const dismiss = wrap.querySelector<HTMLButtonElement>('[data-sample-dismiss]');
+    const live = wrap.querySelector<HTMLElement>('[data-sample-live]');
+    const title = card.dataset.title ?? '';
     const fallback = Number(card.dataset.seconds) || 120;
     const length = () => (Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : fallback);
 
     const show = (playing: boolean) => {
       button.dataset.state = playing ? 'playing' : 'paused';
       button.setAttribute('aria-label', (playing ? button.dataset.pauseLabel : button.dataset.playLabel)!);
+    };
+    const hideEnded = () => {
+      if (endedBar) endedBar.hidden = true;
+      if (live) live.textContent = '';
     };
     const reset = () => {
       show(false);
@@ -71,7 +124,11 @@ const total = clock(sample.seconds);
         audio.pause();
         return;
       }
+      for (const other of allAudios) {
+        if (other !== audio && !other.paused) other.pause();
+      }
       error.textContent = '';
+      hideEnded();
       if (audio.error) {
         // Pressing play after a failure tries again.
         audio.load();
@@ -81,12 +138,18 @@ const total = clock(sample.seconds);
         if (e?.name !== 'AbortError') fail();
       });
     });
+    dismiss?.addEventListener('click', () => {
+      hideEnded();
+      button.focus();
+    });
     audio.addEventListener('play', () => show(true));
     audio.addEventListener('pause', () => show(false));
     audio.addEventListener('timeupdate', tick);
     audio.addEventListener('ended', () => {
       audio.currentTime = 0;
       reset();
+      if (endedBar) endedBar.hidden = false;
+      if (live) live.textContent = `${title}. Keep listening in the free app.`;
     });
     audio.addEventListener('error', fail);
     // Shown again from the back-forward cache: back at rest.
@@ -95,13 +158,16 @@ const total = clock(sample.seconds);
       audio.pause();
       if (audio.currentTime) audio.currentTime = 0;
       error.textContent = '';
+      hideEnded();
       reset();
     });
+    wrap.hidden = false;
     card.hidden = false;
   }
 </script>
 
 <style>
+  .sample-wrap[hidden] { display: none; }
   .sample {
     display: grid;
     grid-template-columns: 56px minmax(0, 1fr) auto;
@@ -114,7 +180,8 @@ const total = clock(sample.seconds);
   @media (min-width: 640px) {
     .sample { margin-top: 18px; }
   }
-  .sample[hidden] { display: none; }
+  .sample[hidden],
+  .sample-ended[hidden] { display: none; }
   .sample-play {
     display: grid;
     place-items: center;
@@ -130,10 +197,14 @@ const total = clock(sample.seconds);
   .sample-icon-play { margin-left: 3px; }
   .sample-play[data-state='paused'] .sample-icon-pause,
   .sample-play[data-state='playing'] .sample-icon-play { display: none; }
+  .sample-label {
+    margin-top: 3px;
+    color: rgba(248, 243, 232, 0.82);
+  }
   .sample-track {
     display: block;
     height: 4px;
-    margin-top: 12px;
+    margin-top: 10px;
     overflow: hidden;
     border-radius: 9999px;
     background: rgba(248, 243, 232, 0.22);
@@ -153,4 +224,28 @@ const total = clock(sample.seconds);
     color: rgba(248, 243, 232, 0.82);
   }
   .sample-error:not(:empty) { margin-top: 10px; }
+  .sample-ended {
+    max-width: 520px;
+    margin-top: 12px;
+    padding: 16px 18px 18px 20px;
+    border-left: 2px solid #D7A84A;
+  }
+  .sample-ended-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .sample-dismiss {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin: -8px -8px 0 0;
+    flex-shrink: 0;
+    border-radius: 9999px;
+    color: rgba(248, 243, 232, 0.75);
+  }
+  .sample-dismiss:hover { color: #F8F3E8; background: rgba(248, 243, 232, 0.08); }
+  .sample-dismiss svg { width: 20px; height: 20px; }
 </style>

@@ -210,7 +210,7 @@ test.describe('story pages', () => {
 
     await page.setViewportSize({ width: 375, height: 812 });
     const narrow = await art.boundingBox();
-    const button = await page.locator('main a.btn-gold').boundingBox();
+    const button = await page.locator('.story-b a.btn-gold').boundingBox();
     expect(narrow.y).toBeGreaterThan(button.y + button.height);
   });
 
@@ -243,7 +243,7 @@ test.describe('comparison page', () => {
 test.describe('download page', () => {
   test('it states the price and shows a scan code on a wide screen only', async ({ page }) => {
     const html = read('download/index.html');
-    expect(textOf(html)).toContain('Premium, when you want more £4.99 / $4.99 a month or £34.99 / $34.99 a year, each with a 2-week free trial. Apple shows your local price before you subscribe.');
+    expect(textOf(html)).toContain('Premium, when you want more £4.99 / $4.99 a month or £34.99 / $34.99 a year, each with a 14-day free trial. Apple shows your local price before you subscribe.');
     expect(decode(html.match(/data-link="([^"]+)"/)[1])).toBe('https://apps.apple.com/app/apple-store/id6773492861?pt=128800181&ct=site_download_qr&mt=8');
 
     await page.setViewportSize({ width: 1280, height: 900 });

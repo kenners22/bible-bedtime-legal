@@ -225,7 +225,7 @@ test.describe('name, comparison and family pages', () => {
     const text = decode(html.replace(/<script.*?<\/script>/gs, '').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ');
     expect(decode(html.match(/<title>([^<]+)<\/title>/)[1])).toMatch(/^Bible Bedtimes: Christian Sleep App/);
     expect(text).toContain('Bible Bedtimes is a Christian sleep app');
-    expect(text).toContain('£4.99 / $4.99 a month or £34.99 / $34.99 a year, each with a 2-week free trial');
+    expect(text).toContain('£4.99 / $4.99 a month or £34.99 / $34.99 a year, each with a 14-day free trial');
     expect(text).toContain('All night (up to 10 hours)');
     expect(text).toContain('Bible Bedtimes is a different app from ‘Bedtime Bible’');
     expect(read('about/index.html')).toContain('Bible Bedtimes is a different app from ‘Bedtime Bible’.');

@@ -22,7 +22,8 @@ export const PREMIUM = {
   yearly: { GBP: '34.99', USD: '34.99' },
 };
 export const PRICE_TEXT = `£${PREMIUM.monthly.GBP} / $${PREMIUM.monthly.USD} a month or £${PREMIUM.yearly.GBP} / $${PREMIUM.yearly.USD} a year`;
-export const TRIAL_TEXT = '2-week free trial';
+export const TRIAL_TEXT = '14-day free trial';
+export const TRIAL_NOTE = 'Three stories stay free. Premium has a 14-day free trial for eligible new subscribers, then renews unless you cancel.';
 
 // A much larger app has a near-identical name; say plainly that it is a different one.
 export const NAME_NOTE = `${SITE.appName} is a different app from ‘Bedtime Bible’.`;
