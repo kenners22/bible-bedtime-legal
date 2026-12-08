@@ -4,18 +4,22 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 
 const title = 'Support | Bible Bedtimes';
-const description = 'Support for the Bible Bedtimes app: subscriptions and restore purchases, stories or Daily Scripture not loading, audio playback, and how to get in touch.';
+const description = 'Support for Bible Bedtimes on Android and iPhone: Google Play and App Store subscriptions, restoring purchases, playback, and contact.';
 ---
 <BaseLayout title={title} description={description}>
   <Header />
   <main class="bg-night">
-    <div class="wrap py-10 sm:py-16"><article class="measure">
+    <div class="wrap py-10 sm:py-16"><article class="measure min-w-0 [overflow-wrap:anywhere]">
       <h1 class="h1-page">Support</h1>
-      <p class="small text-cream/70 mt-3">Last updated: June 12, 2026</p>
+      <p class="small text-cream/70 mt-3">Last updated: 8 December 2026</p>
 
       <p class="lead mt-6">Bible Bedtimes is built for calm Bible story listening and daily scripture reflection. If something is not working as expected, the checks below resolve the most common issues.</p>
 
-      <h2 class="h3-page mt-10">Premium or subscription issues</h2>
+      <h2 class="h3-page mt-10">Android and Google Play</h2>
+      <p class="mt-3 text-cream/[0.82]">To restore a subscription on Android, open <strong>Settings → Restore purchases</strong> (or open the <strong>Premium</strong> screen and tap <strong>Restore purchases</strong>). Make sure you are signed into the same Google account in the Google Play Store that you used to subscribe.</p>
+      <p class="mt-3 text-cream/[0.82]">You can manage, switch plans, or cancel an Android subscription at any time in <a class="inline" href="https://play.google.com/store/account/subscriptions">Google Play Subscriptions</a>. Refund requests are handled through <a class="inline" href="https://support.google.com/googleplay/answer/2479637">Google Play’s refund policy</a>. For Android support, email <a class="inline" href="mailto:andydunn@mail.grokbot.com">andydunn@mail.grokbot.com</a>.</p>
+
+      <h2 class="h3-page mt-10">iPhone and iPad subscriptions</h2>
       <p class="mt-3 text-cream/[0.82]">Open the Premium screen and tap Restore Purchases. Make sure you are signed in with the same Apple ID used for the subscription. Subscriptions can be managed or cancelled at any time in your Apple account settings.</p>
 
       <h2 class="h3-page mt-10">Stories or Daily Scripture not loading</h2>
@@ -25,10 +29,10 @@ const description = 'Support for the Bible Bedtimes app: subscriptions and resto
       <p class="mt-3 text-cream/[0.82]">Check your device volume, silent mode, Bluetooth output, and network connection. If the issue continues, restart the app and try a free story such as Genesis first.</p>
 
       <h2 class="h3-page mt-10">Privacy and terms</h2>
-      <p class="mt-3 text-cream/[0.82]">Read the <a class="inline" href="/privacy/">Privacy Policy</a> and <a class="inline" href="/terms/">Terms of Service</a>.</p>
+      <p class="mt-3 text-cream/[0.82]">Read the <a class="inline" href="/privacy/bible-bedtimes-android/">Android Privacy Policy</a>, the <a class="inline" href="/privacy/bible-bedtimes-ios/">iOS Privacy Policy</a>, the <a class="inline" href="/privacy/">Privacy Policy</a>, and the <a class="inline" href="/terms/">Terms of Service</a>.</p>
 
       <h2 class="h3-page mt-10">Contact</h2>
-      <p class="mt-3 text-cream/[0.82]">For support, contact Bible Bedtimes through the official social profile: <a class="inline" href="https://www.tiktok.com/@biblebedtimestories22">@biblebedtimestories22 on TikTok</a>.</p>
+      <p class="mt-3 text-cream/[0.82]">For support, email <a class="inline" href="mailto:andydunn@mail.grokbot.com">andydunn@mail.grokbot.com</a>, or contact Bible Bedtimes through the official social profile: <a class="inline" href="https://www.tiktok.com/@biblebedtimestories22">@biblebedtimestories22 on TikTok</a>.</p>
     </article></div>
   </main>
   <Footer />
