@@ -234,12 +234,14 @@ test.describe('the player, on a test build with a stand-in sample', () => {
     const ended = page.locator('[data-sample-ended]');
     const storyTrial = page.locator('.story-trial');
     await expect(storyTrial).toBeVisible();
+    await expect(storyTrial).toContainText('then £4.99 a month or £34.99 a year unless you cancel.');
 
     await button.click();
     await expect(ended).toBeVisible({ timeout: 20_000 });
     await expect(ended).toContainText(premiumTitle);
     await expect(ended).toContainText('Hear the whole story in the app with Premium');
     await expect(ended).not.toContainText(/free app/i);
+    await expect(ended).toContainText('then £4.99 a month or £34.99 a year unless you cancel.');
     await expect(page.locator('[data-sample-live]')).toHaveText(
       `${premiumTitle}. Hear the whole story in the app with Premium.`,
     );

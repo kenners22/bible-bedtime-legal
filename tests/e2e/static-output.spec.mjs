@@ -287,7 +287,7 @@ test.describe('static output contract', () => {
     const stories = fs.readFileSync(path.join(dist, 'bible-sleep-stories/index.html'), 'utf8');
     expect(stories).toContain('Genesis — Creation and Eden');
     expect(stories).not.toMatch(/Android|5-star/i);
-    expect(stories).toContain('Three stories stay free. Premium has a 14\u2011day free trial for eligible new subscribers, then renews unless you cancel.');
+    expect(stories).toContain('Three stories stay free. Premium has a 14\u2011day free trial for eligible new subscribers, then £4.99 a month or £34.99 a year unless you cancel.');
   });
 
   test('meta descriptions are 160 characters or fewer', () => {

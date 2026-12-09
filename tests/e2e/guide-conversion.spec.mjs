@@ -11,7 +11,7 @@ const dist = path.join(root, 'dist');
 const SHIPPED = 'http://127.0.0.1:18765';
 const SAMPLE = 'http://127.0.0.1:18766';
 const TRIAL_NOTE =
-  'Three stories stay free. Premium has a 14\u2011day free trial for eligible new subscribers, then renews unless you cancel.';
+  'Three stories stay free. Premium has a 14\u2011day free trial for eligible new subscribers, then £4.99 a month or £34.99 a year unless you cancel.';
 
 function listHtml(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -176,9 +176,9 @@ test.describe('featured guide pages: sample player, early CTA, and keep-listenin
 });
 
 test.describe('honest 14-day free trial line beside every App Store button', () => {
-  test('every built English page puts the shared 14-day trial line next to every in-page App Store button, with no prices in the line', async ({ page }) => {
+  test('every built English page puts the shared 14-day trial line with the post-trial price next to every in-page App Store button', async ({ page }) => {
     expect(englishPages.length).toBeGreaterThan(45);
-    expect(TRIAL_NOTE).not.toMatch(/[£$€]\s*\d/);
+    expect(TRIAL_NOTE).toMatch(/then £4\.99 a month or £34\.99 a year unless you cancel\.$/);
 
     // Static check across all 50+ built English pages.
     for (const file of englishPages) {

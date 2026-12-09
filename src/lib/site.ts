@@ -31,7 +31,7 @@ const freeStoriesLead = freeStoryCount === 1
 export const PRICE_TEXT = `£${PREMIUM.monthly.GBP} / $${PREMIUM.monthly.USD} a month or £${PREMIUM.yearly.GBP} / $${PREMIUM.yearly.USD} a year`;
 // Non-breaking hyphen (U+2011) keeps "14-day" on one line on narrow screens.
 export const TRIAL_TEXT = '14\u2011day free trial';
-export const TRIAL_NOTE = `${freeStoriesLead}. Premium has a ${TRIAL_TEXT} for eligible new subscribers, then renews unless you cancel.`;
+export const TRIAL_NOTE = `${freeStoriesLead}. Premium has a ${TRIAL_TEXT} for eligible new subscribers, then £${PREMIUM.monthly.GBP} a month or £${PREMIUM.yearly.GBP} a year unless you cancel.`;
 
 // A much larger app has a near-identical name; say plainly that it is a different one.
 export const NAME_NOTE = `${SITE.appName} is a different app from ‘Bedtime Bible’.`;
