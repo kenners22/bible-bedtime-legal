@@ -55,7 +55,7 @@ export function passageKey(s: Story): KjvKey | undefined {
 }
 
 export function campaignFor(s: Story): string {
-  return extras[s.id]?.ct ?? `site_st_${s.id.replace(/[^a-z0-9]+/g, '_')}`.slice(0, 30).replace(/_+$/, '');
+  return extras[s.id]?.ct ?? `site_st_${s.id.replace(/[^a-z0-9]+/g, '_')}`.slice(0, 26).replace(/_+$/, '');
 }
 
 // Which App Store custom product page a story page's button opens

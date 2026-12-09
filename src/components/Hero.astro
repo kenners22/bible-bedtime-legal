@@ -3,6 +3,7 @@ import { appStoreLink } from '../lib/appstore';
 import { TRIAL_NOTE } from '../lib/site';
 import QrCode from './QrCode.astro';
 const appStore = appStoreLink('site_home_hero');
+const qrUrl = appStoreLink('site_home_hero_qr');
 ---
 <section class="relative isolate overflow-hidden">
   <picture>
@@ -42,7 +43,7 @@ const appStore = appStoreLink('site_home_hero');
               <li class="flex items-center gap-2"><span aria-hidden="true" class="h-[7px] w-[7px] rounded-full bg-gold"></span>Sleep timer included</li>
             </ul>
           </div>
-          <QrCode url={appStore} compact caption="Scan on iPhone" class="shrink-0" />
+          <QrCode url={qrUrl} compact caption="Scan on iPhone" class="shrink-0" />
         </div>
       </div>
     </div>

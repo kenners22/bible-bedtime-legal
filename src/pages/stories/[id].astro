@@ -41,7 +41,10 @@ const passage = passageKey(story);
 const storyThemes = themes(story);
 const parts = partsOf(story);
 const related = relatedTo(story);
-const listen = appStoreLink(campaignFor(story), productPageFor(story));
+const campaign = campaignFor(story);
+const page = productPageFor(story);
+const listen = appStoreLink(campaign, page);
+const listenEnd = appStoreLink(`${campaign}_end`, page);
 const sample = sampleFor(story.id);
 
 const title = `${story.title} — Bible Sleep Story | Bible Bedtimes`;
@@ -114,15 +117,16 @@ const jsonLd = [
           </dl>
         </div>
 
-        <div class="story-b mt-[26px] sm:mt-7" data-app-cta>
-          <div class="flex flex-col sm:flex-row sm:flex-wrap gap-3 sm:gap-[14px]">
+        <div class="story-cta" data-app-cta>
+          <div class="story-b mt-[26px] sm:mt-7 flex flex-col sm:flex-row sm:flex-wrap gap-3 sm:gap-[14px]">
             <a href={listen} class="btn-gold">Listen in the app</a>
             <a href="/stories/" class="btn-outline">All stories</a>
           </div>
-          <p class="mt-3 small text-cream/[0.82] max-w-[520px]" data-trial-note>{TRIAL_NOTE}</p>
-        </div>
 
-        {sample && <div class="story-s"><SamplePlayer sample={sample} title={story.title} appUrl={listen} /></div>}
+          {sample && <div class="story-s"><SamplePlayer sample={sample} title={story.title} free={free} appUrl={listenEnd} /></div>}
+
+          <p class="story-trial mt-3 small text-cream/[0.82] max-w-[520px]" data-trial-note>{TRIAL_NOTE}</p>
+        </div>
 
         <img
           src={storyArt(story.id, 1040)}
@@ -198,18 +202,23 @@ const jsonLd = [
   <Footer />
 </BaseLayout>
 
+<style is:global>
+  .story-cta:has(.sample-ended:not([hidden])) > .story-trial {
+    display: none;
+  }
+</style>
+
 <style>
   @media (min-width: 1024px) {
     .story-hero {
       display: grid;
       grid-template-columns: minmax(0, 1fr) 520px;
-      grid-template-areas: 't a' 'b a' 's a' 'p a';
+      grid-template-areas: 't a' 'c a' 'p a';
       column-gap: 56px;
       align-items: start;
     }
     .story-t { grid-area: t; }
-    .story-b { grid-area: b; }
-    .story-s { grid-area: s; }
+    .story-cta { grid-area: c; }
     .story-p { grid-area: p; }
     .story-art { grid-area: a; align-self: center; }
   }

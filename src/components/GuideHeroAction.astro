@@ -5,10 +5,10 @@
 // desktop QR code hidden on phones.
 import SamplePlayer from './SamplePlayer.astro';
 import QrCode from './QrCode.astro';
-import { appStoreLink } from '../lib/appstore';
+import { appStoreLink, campaignPage } from '../lib/appstore';
 import { TRIAL_NOTE } from '../lib/site';
 import { sampleFor } from '../lib/samples';
-import { stories } from '../lib/stories';
+import { isFree, stories } from '../lib/stories';
 
 interface Props {
   storyId: string;
@@ -18,17 +18,26 @@ interface Props {
 const { storyId, campaign } = Astro.props;
 const story = stories.find((s) => s.id === storyId);
 const sample = sampleFor(storyId);
-const appUrl = appStoreLink(campaign);
+const page = campaignPage(campaign);
+const appUrl = appStoreLink(campaign, page);
+const qrUrl = appStoreLink(`${campaign}_qr`, page);
+const endUrl = appStoreLink(`${campaign}_end`, page);
 ---
 <div class="mt-4 sm:mt-5" data-guide-hero-action>
   {sample && story && (
-    <SamplePlayer sample={sample} title={story.title} label={story.title} appUrl={appUrl} />
+    <SamplePlayer sample={sample} title={story.title} label={story.title} free={isFree(story)} appUrl={endUrl} />
   )}
   <div class="mt-4 sm:mt-6 flex flex-col lg:flex-row lg:items-center gap-4 lg:gap-6" data-app-cta data-early-cta>
     <div class="min-w-0 max-w-[460px]">
       <a href={appUrl} class="btn-gold w-full sm:w-auto">Download on the App Store</a>
       <p class="mt-2.5 small text-cream/[0.82]" data-trial-note>{TRIAL_NOTE}</p>
     </div>
-    <QrCode url={appUrl} class="shrink-0" />
+    <QrCode url={qrUrl} class="shrink-0" />
   </div>
 </div>
+
+<style is:global>
+  [data-guide-hero-action]:has(.sample-ended:not([hidden])) [data-early-cta] {
+    display: none;
+  }
+</style>

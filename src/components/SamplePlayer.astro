@@ -2,7 +2,7 @@
 // A story's two-minute sample: a round gold play button, a thin progress line
 // and the time left. Nothing loads until play is pressed, nothing plays by
 // itself, and pressing again pauses. When a sample ends, a calm inline bar
-// invites the listener to keep listening in the free app (dismissible, never
+// invites the listener to keep listening in the app (dismissible, never
 // a pop-up). Without JavaScript the wrapper stays hidden and takes no room.
 import { type Sample, clock } from '../lib/samples';
 import { TRIAL_NOTE } from '../lib/site';
@@ -10,17 +10,22 @@ import { TRIAL_NOTE } from '../lib/site';
 interface Props {
   sample: Sample;
   title: string;
-  /** Tracked App Store link for the post-sample bar (the page's own ct= and any ppid). */
+  /** Whether the full story is free in the app (true) or requires Premium (false). */
+  free: boolean;
+  /** Tracked App Store link for the post-sample bar (with its own _end ct= and any ppid). */
   appUrl: string;
   /** Optional story label shown inside the player on pages whose H1 is not the story title. */
   label?: string;
 }
 
-const { sample, title, appUrl, label } = Astro.props;
+const { sample, title, free, appUrl, label } = Astro.props;
 const total = clock(sample.seconds);
+const endedCopy = free
+  ? 'Keep listening free in the app'
+  : 'Hear the whole story in the app with Premium';
 ---
 <div class="sample-wrap" data-sample-wrap hidden>
-  <div class="sample panel" data-sample data-seconds={sample.seconds} data-title={title} hidden>
+  <div class="sample panel" data-sample data-seconds={sample.seconds} data-title={title} data-ended-copy={endedCopy} hidden>
     <button
       type="button"
       class="sample-play"
@@ -53,7 +58,7 @@ const total = clock(sample.seconds);
     <div class="sample-ended-head">
       <div class="min-w-0">
         <p class="font-serif font-semibold text-[22px] leading-snug text-cream" data-sample-ended-title>{title}</p>
-        <p class="mt-0.5 small text-cream/[0.82]">Keep listening in the free app</p>
+        <p class="mt-0.5 small text-cream/[0.82]" data-sample-ended-copy>{endedCopy}</p>
       </div>
       <button
         type="button"
@@ -92,6 +97,7 @@ const total = clock(sample.seconds);
     const dismiss = wrap.querySelector<HTMLButtonElement>('[data-sample-dismiss]');
     const live = wrap.querySelector<HTMLElement>('[data-sample-live]');
     const title = card.dataset.title ?? '';
+    const endedCopy = card.dataset.endedCopy ?? '';
     const fallback = Number(card.dataset.seconds) || 120;
     const length = () => (Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : fallback);
 
@@ -149,7 +155,7 @@ const total = clock(sample.seconds);
       audio.currentTime = 0;
       reset();
       if (endedBar) endedBar.hidden = false;
-      if (live) live.textContent = `${title}. Keep listening in the free app.`;
+      if (live) live.textContent = `${title}. ${endedCopy}.`;
     });
     audio.addEventListener('error', fail);
     // Shown again from the back-forward cache: back at rest.

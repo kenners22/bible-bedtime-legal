@@ -229,8 +229,8 @@ test.describe('static output contract', () => {
     expect(download).toContain('Three complete stories');
     expect(download).not.toMatch(/Android|5-star/i);
     // Both App Store buttons carry the shared trial line, and Premium repeats the 14-day free trial.
-    expect(download.match(/14-day free trial/gi)).toHaveLength(3);
-    expect(download).toContain('£4.99 / $4.99 a month or £34.99 / $34.99 a year, each with a 14-day free trial. Apple shows your local price before you subscribe.');
+    expect(download.match(/14\u2011day free trial/gi)).toHaveLength(3);
+    expect(download).toContain('£4.99 / $4.99 a month or £34.99 / $34.99 a year, each with a 14\u2011day free trial. Apple shows your local price before you subscribe.');
     expect(download).not.toContain('mzstatic.com');
     expect(legacy).toContain('Open TikTok');
     expect(spanishPrivacy).toContain('Empieza gratis');
@@ -287,7 +287,7 @@ test.describe('static output contract', () => {
     const stories = fs.readFileSync(path.join(dist, 'bible-sleep-stories/index.html'), 'utf8');
     expect(stories).toContain('Genesis — Creation and Eden');
     expect(stories).not.toMatch(/Android|5-star/i);
-    expect(stories).toContain('Three stories stay free. Premium has a 14-day free trial for eligible new subscribers, then renews unless you cancel.');
+    expect(stories).toContain('Three stories stay free. Premium has a 14\u2011day free trial for eligible new subscribers, then renews unless you cancel.');
   });
 
   test('meta descriptions are 160 characters or fewer', () => {
@@ -316,7 +316,7 @@ test.describe('static output contract', () => {
     expect(missing).toEqual([]);
     expect(text).not.toMatch(/Android|5-star/i);
     expect(text).toContain('Bible Bedtimes is a different app from ‘Bedtime Bible’.');
-    expect(text).toContain('£4.99 / $4.99 a month or £34.99 / $34.99 a year, each with a 14-day free trial');
+    expect(text).toContain('£4.99 / $4.99 a month or £34.99 / $34.99 a year, each with a 14\u2011day free trial');
     expect(text).toContain('Christian sleep app');
     expect(text).toContain('All night (up to 10 hours)');
     expect(text).toContain('Made in the UK');

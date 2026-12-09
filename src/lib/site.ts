@@ -1,4 +1,5 @@
 import { APP_STORE_LISTING } from './appstore';
+import { isFree, stories } from './stories';
 
 // Shared facts for structured data, /llms.txt and the pages that state them.
 // Every value here is shown on the site itself or on the App Store listing
@@ -21,9 +22,16 @@ export const PREMIUM = {
   monthly: { GBP: '4.99', USD: '4.99' },
   yearly: { GBP: '34.99', USD: '34.99' },
 };
+const NUMBER_WORDS = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
+const freeStoryCount = stories.filter(isFree).length;
+const freeStoriesLead = freeStoryCount === 1
+  ? 'One story stays free'
+  : `${NUMBER_WORDS[freeStoryCount] ?? String(freeStoryCount)} stories stay free`;
+
 export const PRICE_TEXT = `£${PREMIUM.monthly.GBP} / $${PREMIUM.monthly.USD} a month or £${PREMIUM.yearly.GBP} / $${PREMIUM.yearly.USD} a year`;
-export const TRIAL_TEXT = '14-day free trial';
-export const TRIAL_NOTE = 'Three stories stay free. Premium has a 14-day free trial for eligible new subscribers, then renews unless you cancel.';
+// Non-breaking hyphen (U+2011) keeps "14-day" on one line on narrow screens.
+export const TRIAL_TEXT = '14\u2011day free trial';
+export const TRIAL_NOTE = `${freeStoriesLead}. Premium has a ${TRIAL_TEXT} for eligible new subscribers, then renews unless you cancel.`;
 
 // A much larger app has a near-identical name; say plainly that it is a different one.
 export const NAME_NOTE = `${SITE.appName} is a different app from ‘Bedtime Bible’.`;

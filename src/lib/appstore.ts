@@ -34,7 +34,14 @@ const CAMPAIGN_PAGES: Record<string, ProductPage> = {
   site_kids: 'families',
 };
 
+export function campaignPage(campaign: string): ProductPage | undefined {
+  return CAMPAIGN_PAGES[campaign];
+}
+
 export function appStoreLink(campaign: string, page?: ProductPage): string {
+  if (campaign.length > 30) {
+    throw new Error(`App Store campaign token exceeds 30 characters: ${campaign} (${campaign.length})`);
+  }
   const ppid = PRODUCT_PAGES[page ?? CAMPAIGN_PAGES[campaign]];
   return `${CAMPAIGN_BASE}?pt=${PROVIDER_TOKEN}&ct=${encodeURIComponent(campaign)}${ppid ? `&ppid=${ppid}` : ''}&mt=8`;
 }

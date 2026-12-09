@@ -78,6 +78,14 @@ test.describe('the shipped site', () => {
       expect(html, rel).toContain('<audio');
       expect(html, rel).toContain('Hear the first two minutes');
       expect(html, rel).toContain(`src="/samples/${story.id}.m4a"`);
+      if (story.access === 'free') {
+        expect(html, rel).toContain('Keep listening free in the app');
+        expect(html, rel).not.toContain('Hear the whole story in the app with Premium');
+      } else {
+        expect(html, rel).toContain('Hear the whole story in the app with Premium');
+        expect(html, rel).not.toContain('Keep listening free in the app');
+        expect(html, rel).not.toContain('Keep listening in the free app');
+      }
     }
 
     for (const [rel, storyId] of guideSamples) {
@@ -209,10 +217,41 @@ test.describe('the player, on a test build with a stand-in sample', () => {
     const ended = page.locator('[data-sample-ended]');
     await expect(ended).toBeVisible();
     await expect(ended).toContainText(TITLE);
-    await expect(ended).toContainText('Keep listening in the free app');
-    await expect(ended.locator('a.btn-gold')).toHaveAttribute('href', /ct=site_st_genesis/);
+    await expect(ended).toContainText('Keep listening free in the app');
+    await expect(ended.locator('a.btn-gold')).toHaveAttribute('href', /ct=site_st_genesis_end(&|$)/);
+    await expect(page.locator('[data-sample-live]')).toHaveText(`${TITLE}. Keep listening free in the app.`);
     await ended.locator('[data-sample-dismiss]').click();
     await expect(ended).toBeHidden();
+    await expect(button).toBeFocused();
+  });
+
+  test('a Premium story page shows Premium wording, its own _end token and ppid when the sample ends', async ({ page }) => {
+    const premiumRoute = '/stories/psalm-23-the-shepherd/';
+    const premiumTitle = 'Psalm 23 — The Shepherd';
+    await open(page, premiumRoute);
+
+    const button = page.locator('[data-sample] button.sample-play');
+    const ended = page.locator('[data-sample-ended]');
+    const storyTrial = page.locator('.story-trial');
+    await expect(storyTrial).toBeVisible();
+
+    await button.click();
+    await expect(ended).toBeVisible({ timeout: 20_000 });
+    await expect(ended).toContainText(premiumTitle);
+    await expect(ended).toContainText('Hear the whole story in the app with Premium');
+    await expect(ended).not.toContainText(/free app/i);
+    await expect(page.locator('[data-sample-live]')).toHaveText(
+      `${premiumTitle}. Hear the whole story in the app with Premium.`,
+    );
+    await expect(storyTrial).toBeHidden();
+
+    const href = new URL(await ended.locator('a.btn-gold').getAttribute('href'));
+    expect(href.searchParams.get('ct')).toBe('site_st_psalm_23_end');
+    expect(href.searchParams.get('ppid')).toBe('fe89002d-946b-4bc9-b981-d5663935c1bf');
+
+    await ended.locator('[data-sample-dismiss]').click();
+    await expect(ended).toBeHidden();
+    await expect(storyTrial).toBeVisible();
     await expect(button).toBeFocused();
   });
 
