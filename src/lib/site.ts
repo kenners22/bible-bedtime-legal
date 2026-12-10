@@ -31,7 +31,13 @@ const freeStoriesLead = freeStoryCount === 1
 export const PRICE_TEXT = `£${PREMIUM.monthly.GBP} / $${PREMIUM.monthly.USD} a month or £${PREMIUM.yearly.GBP} / $${PREMIUM.yearly.USD} a year`;
 // Non-breaking hyphen (U+2011) keeps "14-day" on one line on narrow screens.
 export const TRIAL_TEXT = '14\u2011day free trial';
-export const TRIAL_NOTE = `${freeStoriesLead}. Premium has a ${TRIAL_TEXT} for eligible new subscribers, then £${PREMIUM.monthly.GBP} a month or £${PREMIUM.yearly.GBP} a year unless you cancel.`;
+export const TRIAL_TERMS = `a ${TRIAL_TEXT} for eligible new subscribers, then £${PREMIUM.monthly.GBP} a month or £${PREMIUM.yearly.GBP} a year unless you cancel.`;
+export const TRIAL_NOTE = `${freeStoriesLead}. Premium has ${TRIAL_TERMS}`;
+
+// Pre-launch Android notice shown alongside the App Store link on desktop and
+// in place of the App Store button on Android phones (no Google Play badge).
+export const ANDROID_SOON_TEXT = 'On Android? Bible Bedtimes is coming soon to Google Play.';
+export const ANDROID_IOS_LINK_TEXT = 'Available now on iPhone and iPad';
 
 // A much larger app has a near-identical name; say plainly that it is a different one.
 export const NAME_NOTE = `${SITE.appName} is a different app from ‘Bedtime Bible’.`;

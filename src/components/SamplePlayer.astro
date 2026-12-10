@@ -1,31 +1,69 @@
 ---
 // A story's two-minute sample: a round gold play button, a thin progress line
 // and the time left. Nothing loads until play is pressed, nothing plays by
-// itself, and pressing again pauses. When a sample ends, a calm inline bar
-// invites the listener to keep listening in the app (dismissible, never
-// a pop-up). Without JavaScript the wrapper stays hidden and takes no room.
+// itself, and pressing again pauses. When a sample ends, an inline end card
+// replaces the player with the minutes left, truthful free or Premium trial
+// terms, the visitor's store action, a Listen again control and, on wide
+// screens where provided, a build-time QR code. Without JavaScript the wrapper
+// stays hidden and takes no room.
 import { type Sample, clock } from '../lib/samples';
-import { TRIAL_NOTE } from '../lib/site';
+import { TRIAL_TERMS } from '../lib/site';
+import QrCode from './QrCode.astro';
+import StoreZone from './StoreZone.astro';
 
 interface Props {
   sample: Sample;
   title: string;
   /** Whether the full story is free in the app (true) or requires Premium (false). */
   free: boolean;
-  /** Tracked App Store link for the post-sample bar (with its own _end ct= and any ppid). */
+  /** Rounded total story length in minutes, matching the app. */
+  totalMinutes: number;
+  /** Tracked App Store link for the post-sample card (with its own _end ct= and any ppid). */
   appUrl: string;
+  /** Optional tracked QR link shown inside the end card on wide screens. */
+  qrUrl?: string;
+  /** Optional heading inside the player (defaults to "Hear the first two minutes"). */
+  heading?: string;
   /** Optional story label shown inside the player on pages whose H1 is not the story title. */
   label?: string;
+  /** Compact single-row layout for the home hero and Psalms chip player. */
+  slim?: boolean;
+  /** Show the pre-launch Android coming-soon notice inside the end card. */
+  androidSoon?: boolean;
 }
 
-const { sample, title, free, appUrl, label } = Astro.props;
+const {
+  sample,
+  title,
+  free,
+  totalMinutes,
+  appUrl,
+  qrUrl,
+  heading = 'Hear the first two minutes',
+  label,
+  slim = false,
+  androidSoon = false,
+} = Astro.props;
+
 const total = clock(sample.seconds);
-const endedCopy = free
-  ? 'Keep listening free in the app'
-  : 'Hear the whole story in the app with Premium';
+const sampleMinutes = Math.max(1, Math.round(sample.seconds / 60));
+const remainingMinutes = Math.max(1, totalMinutes - sampleMinutes);
+const minWord = (n: number) => `${n} minute${n === 1 ? '' : 's'}`;
+const endedTitle = `That was two minutes of ${title}.`;
+const endedBody = free
+  ? `The whole ${minWord(totalMinutes)} are free in the app. No subscription needed.`
+  : `The other ${minWord(remainingMinutes)} are in the app with Premium: ${TRIAL_TERMS}`;
 ---
-<div class="sample-wrap" data-sample-wrap hidden>
-  <div class="sample panel" data-sample data-seconds={sample.seconds} data-title={title} data-ended-copy={endedCopy} hidden>
+<div class:list={['sample-wrap', slim && 'sample-wrap-slim']} data-sample-wrap hidden>
+  <div
+    class:list={['sample panel', slim && 'sample-slim']}
+    data-sample
+    data-seconds={sample.seconds}
+    data-title={title}
+    data-ended-title={endedTitle}
+    data-ended-copy={endedBody}
+    hidden
+  >
     <button
       type="button"
       class="sample-play"
@@ -38,40 +76,46 @@ const endedCopy = free
       <svg class="sample-icon-pause" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" /><rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" /></svg>
     </button>
     <div class="sample-m">
-      <p class="h3-page">Hear the first two minutes</p>
+      <p class={slim ? 'sample-heading-slim' : 'h3-page sample-heading'}>{heading}</p>
       {label && <p class="sample-label small">{label}</p>}
-      <span class="sample-track" aria-hidden="true"><i data-sample-fill></i></span>
+      <div class="sample-progress">
+        <span class="sample-track" aria-hidden="true"><i data-sample-fill></i></span>
+        <p class="sample-time small"><span class="sr-only">Time left: </span><span data-sample-time data-total={total}>{total}</span></p>
+      </div>
     </div>
-    <p class="sample-time small"><span class="sr-only">Time left: </span><span data-sample-time data-total={total}>{total}</span></p>
     <p class="sample-error small" data-sample-error role="status"></p>
     <audio preload="none" src={sample.src} data-sample-audio></audio>
   </div>
 
   <div
-    class="sample-ended panel"
+    class:list={['sample-ended panel', qrUrl && 'sample-ended-has-qr']}
     data-sample-ended
-    data-app-cta
+    data-ended-free={free ? 'true' : 'false'}
     role="region"
     aria-label={`Keep listening to ${title}`}
     hidden
   >
     <div class="sample-ended-head">
-      <div class="min-w-0">
-        <p class="font-serif font-semibold text-[22px] leading-snug text-cream" data-sample-ended-title>{title}</p>
-        <p class="mt-0.5 small text-cream/[0.82]" data-sample-ended-copy>{endedCopy}</p>
-      </div>
+      <p class="font-serif font-semibold text-[20px] sm:text-[22px] leading-snug text-cream" data-sample-ended-title>{endedTitle}</p>
       <button
         type="button"
         class="sample-dismiss"
         data-sample-dismiss
-        aria-label={`Dismiss keep listening bar for ${title}`}
+        aria-label={`Dismiss keep listening card for ${title}`}
       >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" /></svg>
       </button>
     </div>
-    <div class="mt-3.5">
-      <a href={appUrl} class="btn-gold w-full sm:w-auto">Download on the App Store</a>
-      <p class="mt-2.5 small text-cream/[0.82]" data-trial-note>{TRIAL_NOTE}</p>
+    <div class="sample-ended-body mt-1 sm:mt-1.5">
+      <div class="sample-ended-main">
+        <p class="small text-cream/[0.82]" data-sample-ended-copy>{endedBody}</p>
+        <StoreZone appUrl={appUrl} androidSoon={androidSoon} class="mt-2.5 sm:mt-3.5" />
+        <button type="button" class="sample-replay mt-0.5 sm:mt-1" data-sample-replay>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 12a8 8 0 1 1-2.34-5.66L20 8.5" /><path d="M20 4v4.5h-4.5" /></svg>
+          <span>Listen again</span>
+        </button>
+      </div>
+      {qrUrl && <QrCode url={qrUrl} compact caption="Scan on iPhone" class="sample-ended-qr shrink-0" />}
     </div>
   </div>
   <span class="sr-only" aria-live="polite" data-sample-live></span>
@@ -95,8 +139,9 @@ const endedCopy = free
     const error = card.querySelector<HTMLElement>('[data-sample-error]')!;
     const endedBar = wrap.querySelector<HTMLElement>('[data-sample-ended]');
     const dismiss = wrap.querySelector<HTMLButtonElement>('[data-sample-dismiss]');
+    const replay = wrap.querySelector<HTMLButtonElement>('[data-sample-replay]');
     const live = wrap.querySelector<HTMLElement>('[data-sample-live]');
-    const title = card.dataset.title ?? '';
+    const endedTitle = card.dataset.endedTitle ?? '';
     const endedCopy = card.dataset.endedCopy ?? '';
     const fallback = Number(card.dataset.seconds) || 120;
     const length = () => (Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : fallback);
@@ -124,17 +169,13 @@ const endedCopy = free
       reset();
       error.textContent = ERROR;
     };
-
-    button.addEventListener('click', () => {
-      if (!audio.paused) {
-        audio.pause();
-        return;
-      }
+    const startPlay = () => {
       for (const other of allAudios) {
         if (other !== audio && !other.paused) other.pause();
       }
       error.textContent = '';
       hideEnded();
+      card.hidden = false;
       if (audio.error) {
         // Pressing play after a failure tries again.
         audio.load();
@@ -143,9 +184,22 @@ const endedCopy = free
       audio.play().catch((e) => {
         if (e?.name !== 'AbortError') fail();
       });
+    };
+
+    button.addEventListener('click', () => {
+      if (!audio.paused) {
+        audio.pause();
+        return;
+      }
+      startPlay();
+    });
+    replay?.addEventListener('click', () => {
+      startPlay();
+      button.focus();
     });
     dismiss?.addEventListener('click', () => {
       hideEnded();
+      card.hidden = false;
       button.focus();
     });
     audio.addEventListener('play', () => show(true));
@@ -154,8 +208,9 @@ const endedCopy = free
     audio.addEventListener('ended', () => {
       audio.currentTime = 0;
       reset();
+      card.hidden = true;
       if (endedBar) endedBar.hidden = false;
-      if (live) live.textContent = `${title}. ${endedCopy}.`;
+      if (live) live.textContent = `${endedTitle} ${endedCopy}`;
     });
     audio.addEventListener('error', fail);
     // Shown again from the back-forward cache: back at rest.
@@ -165,6 +220,7 @@ const endedCopy = free
       if (audio.currentTime) audio.currentTime = 0;
       error.textContent = '';
       hideEnded();
+      card.hidden = false;
       reset();
     });
     wrap.hidden = false;
@@ -176,18 +232,48 @@ const endedCopy = free
   .sample-wrap[hidden] { display: none; }
   .sample {
     display: grid;
-    grid-template-columns: 56px minmax(0, 1fr) auto;
+    grid-template-columns: 56px minmax(0, 1fr);
     align-items: center;
-    column-gap: 16px;
+    column-gap: 14px;
     max-width: 520px;
-    margin-top: 14px;
-    padding: 14px 20px 14px 14px;
+    margin-top: 10px;
+    padding: 10px 16px 10px 12px;
+  }
+  .sample-slim {
+    grid-template-columns: 44px minmax(0, 1fr);
+    column-gap: 12px;
+    margin-top: 0;
+    padding: 8px 14px 8px 10px;
   }
   @media (min-width: 640px) {
-    .sample { margin-top: 18px; }
+    .sample {
+      column-gap: 16px;
+      margin-top: 16px;
+      padding: 14px 20px 14px 14px;
+    }
+    .sample-slim {
+      column-gap: 14px;
+      margin-top: 0;
+      padding: 10px 16px 10px 12px;
+    }
   }
   .sample[hidden],
   .sample-ended[hidden] { display: none; }
+  .sample-m { min-width: 0; }
+  .sample-heading { font-size: 22px; line-height: 1.15; }
+  @media (min-width: 640px) {
+    .sample-heading { font-size: 24px; }
+  }
+  .sample-heading-slim {
+    font-family: 'Inter', 'Inter Fallback', system-ui, sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.25;
+    color: #F8F3E8;
+  }
+  @media (min-width: 640px) {
+    .sample-heading-slim { font-size: 16px; }
+  }
   .sample-play {
     display: grid;
     place-items: center;
@@ -198,19 +284,38 @@ const endedCopy = free
     background: radial-gradient(circle at 50% 35%, #F0D88E, #D7A84A 60%, #A97825);
     box-shadow: 0 8px 26px rgba(215, 168, 74, 0.35);
   }
+  .sample-slim .sample-play {
+    width: 44px;
+    height: 44px;
+    box-shadow: 0 6px 18px rgba(215, 168, 74, 0.3);
+  }
   .sample-play:focus-visible { outline: 2px solid #F8F3E8; outline-offset: 3px; }
   .sample-play svg { width: 22px; height: 22px; }
+  .sample-slim .sample-play svg { width: 18px; height: 18px; }
   .sample-icon-play { margin-left: 3px; }
+  .sample-slim .sample-icon-play { margin-left: 2px; }
   .sample-play[data-state='paused'] .sample-icon-pause,
   .sample-play[data-state='playing'] .sample-icon-play { display: none; }
   .sample-label {
-    margin-top: 3px;
+    margin-top: 2px;
+    font-size: 13px;
+    line-height: 1.35;
     color: rgba(248, 243, 232, 0.82);
   }
+  @media (min-width: 640px) {
+    .sample-label { font-size: 15px; }
+  }
+  .sample-progress {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 6px;
+  }
+  .sample-slim .sample-progress { margin-top: 5px; }
   .sample-track {
     display: block;
+    flex: 1 1 auto;
     height: 4px;
-    margin-top: 10px;
     overflow: hidden;
     border-radius: 9999px;
     background: rgba(248, 243, 232, 0.22);
@@ -222,8 +327,14 @@ const endedCopy = free
     background: #D7A84A;
   }
   .sample-time {
+    flex-shrink: 0;
+    font-size: 13px;
+    line-height: 1;
     color: rgba(248, 243, 232, 0.82);
     font-variant-numeric: tabular-nums;
+  }
+  @media (min-width: 640px) {
+    .sample-time { font-size: 14px; }
   }
   .sample-error {
     grid-column: 1 / -1;
@@ -232,9 +343,35 @@ const endedCopy = free
   .sample-error:not(:empty) { margin-top: 10px; }
   .sample-ended {
     max-width: 520px;
-    margin-top: 12px;
-    padding: 16px 18px 18px 20px;
+    margin-top: 8px;
+    padding: 12px 14px 6px 16px;
     border-color: rgba(215, 168, 74, 0.45);
+  }
+  @media (min-width: 640px) {
+    .sample-ended {
+      margin-top: 12px;
+      padding: 16px 18px 10px 18px;
+    }
+  }
+  .sample-wrap-slim .sample-ended { margin-top: 0; }
+  @media (min-width: 1024px) {
+    .sample-ended-has-qr { max-width: 720px; padding: 20px 22px 14px 22px; }
+  }
+  .sample-ended-body {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  @media (min-width: 1024px) {
+    .sample-ended-has-qr .sample-ended-body {
+      flex-direction: row;
+      align-items: center;
+      gap: 24px;
+    }
+  }
+  .sample-ended-main {
+    flex: 1 1 auto;
+    min-width: 0;
   }
   .sample-ended-head {
     display: flex;
@@ -254,4 +391,16 @@ const endedCopy = free
   }
   .sample-dismiss:hover { color: #F8F3E8; background: rgba(248, 243, 232, 0.08); }
   .sample-dismiss svg { width: 20px; height: 20px; }
+  .sample-replay {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 4px 0 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: #E4C36F;
+  }
+  .sample-replay:hover { color: #F0D88E; text-decoration: underline; text-underline-offset: 3px; }
+  .sample-replay svg { width: 18px; height: 18px; flex-shrink: 0; }
 </style>

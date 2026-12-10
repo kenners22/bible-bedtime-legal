@@ -1,21 +1,24 @@
 ---
-// Top-of-page sample player and early App Store CTA for guide pages.
-// Places the two-minute audio sample and download button within the first
-// screen on a phone, with the shared 14-day free trial line and a build-time
-// desktop QR code hidden on phones.
+// Top-of-page sample player and early store CTA for guide pages.
+// Places the two-minute audio sample, visitor store action and shared 14-day
+// free trial line inside the first screen on phones and desktop, with a
+// build-time QR code on wide screens.
 import SamplePlayer from './SamplePlayer.astro';
 import QrCode from './QrCode.astro';
+import StoreZone from './StoreZone.astro';
 import { appStoreLink, campaignPage } from '../lib/appstore';
 import { TRIAL_NOTE } from '../lib/site';
 import { sampleFor } from '../lib/samples';
-import { isFree, stories } from '../lib/stories';
+import { isFree, minutes, stories } from '../lib/stories';
 
 interface Props {
   storyId: string;
   campaign: string;
+  /** Optional short line shown on wide screens above the store action. */
+  pitch?: string;
 }
 
-const { storyId, campaign } = Astro.props;
+const { storyId, campaign, pitch } = Astro.props;
 const story = stories.find((s) => s.id === storyId);
 const sample = sampleFor(storyId);
 const page = campaignPage(campaign);
@@ -23,21 +26,36 @@ const appUrl = appStoreLink(campaign, page);
 const qrUrl = appStoreLink(`${campaign}_qr`, page);
 const endUrl = appStoreLink(`${campaign}_end`, page);
 ---
-<div class="mt-4 sm:mt-5" data-guide-hero-action>
+<div class="guide-hero-action mt-3 sm:mt-6 grid gap-3 sm:gap-5 lg:grid-cols-[minmax(0,520px)_minmax(0,1fr)] lg:gap-8 lg:items-start" data-guide-hero-action>
   {sample && story && (
-    <SamplePlayer sample={sample} title={story.title} label={story.title} free={isFree(story)} appUrl={endUrl} />
-  )}
-  <div class="mt-4 sm:mt-6 flex flex-col lg:flex-row lg:items-center gap-4 lg:gap-6" data-app-cta data-early-cta>
-    <div class="min-w-0 max-w-[460px]">
-      <a href={appUrl} class="btn-gold w-full sm:w-auto">Download on the App Store</a>
-      <p class="mt-2.5 small text-cream/[0.82]" data-trial-note>{TRIAL_NOTE}</p>
+    <div class="min-w-0">
+      <SamplePlayer
+        sample={sample}
+        title={story.title}
+        label={`${story.title} · read\u00A0aloud`}
+        free={isFree(story)}
+        totalMinutes={minutes(story)}
+        appUrl={endUrl}
+        qrUrl={qrUrl}
+        androidSoon
+      />
     </div>
-    <QrCode url={qrUrl} class="shrink-0" />
+  )}
+  <div class="flex flex-col lg:flex-row lg:items-center gap-3.5 lg:gap-5 lg:pt-4" data-app-cta data-early-cta>
+    <div class="min-w-0 max-w-[440px]">
+      {pitch && <p class="hidden lg:block mb-2.5 small text-cream" data-guide-pitch>{pitch}</p>}
+      <StoreZone appUrl={appUrl} />
+      <p class="mt-2 sm:mt-2.5 small text-cream/[0.82]" data-trial-note>{TRIAL_NOTE}</p>
+    </div>
+    <QrCode url={qrUrl} compact caption="Scan on iPhone" class="shrink-0" />
   </div>
 </div>
 
 <style is:global>
   [data-guide-hero-action]:has(.sample-ended:not([hidden])) [data-early-cta] {
     display: none;
+  }
+  [data-guide-hero-action]:has(.sample-ended:not([hidden])) {
+    grid-template-columns: minmax(0, 1fr);
   }
 </style>

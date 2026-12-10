@@ -19,6 +19,7 @@ import {
   sectionOf,
   sections,
   lengthLabel,
+  minutes,
   isoDuration,
   themes,
   partsOf,
@@ -123,7 +124,7 @@ const jsonLd = [
             <a href="/stories/" class="btn-outline">All stories</a>
           </div>
 
-          {sample && <div class="story-s"><SamplePlayer sample={sample} title={story.title} free={free} appUrl={listenEnd} /></div>}
+          {sample && <div class="story-s"><SamplePlayer sample={sample} title={story.title} free={free} totalMinutes={minutes(story)} appUrl={listenEnd} /></div>}
 
           <p class="story-trial mt-3 small text-cream/[0.82] max-w-[520px]" data-trial-note>{TRIAL_NOTE}</p>
         </div>

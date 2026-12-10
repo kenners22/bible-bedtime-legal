@@ -1,0 +1,223 @@
+---
+// First-screen Psalm chips, slim two-minute player and store action for
+// /psalms-for-sleep/. Psalm 23 and Psalm 91 chips play their two-minute
+// samples in place; the other five chips jump to their text as anchor links.
+// Without JavaScript the two play chips fall back to standard #psalm-N links.
+import SamplePlayer from './SamplePlayer.astro';
+import QrCode from './QrCode.astro';
+import StoreZone from './StoreZone.astro';
+import { appStoreLink, campaignPage } from '../lib/appstore';
+import { TRIAL_NOTE } from '../lib/site';
+import { sampleFor } from '../lib/samples';
+import { isFree, minutes, stories } from '../lib/stories';
+
+interface Props {
+  campaign: string;
+}
+
+const { campaign } = Astro.props;
+
+const chips = [
+  { label: 'Psalm 4', href: '#psalm-4' },
+  { label: 'Psalm 23', href: '#psalm-23', storyId: 'psalm-23-the-shepherd' },
+  { label: 'Psalm 91', href: '#psalm-91', storyId: 'psalm-91-under-the-shadow' },
+  { label: 'Psalm 121', href: '#psalm-121' },
+  { label: 'Psalm 131', href: '#psalm-131' },
+  { label: 'Psalm 139', href: '#psalm-139' },
+  { label: 'Psalm 62', href: '#psalm-62' },
+];
+
+const playable = chips
+  .filter((c): c is { label: string; href: string; storyId: string } => Boolean(c.storyId))
+  .map((c) => {
+    const story = stories.find((s) => s.id === c.storyId);
+    const sample = sampleFor(c.storyId);
+    return story && sample ? { ...c, story, sample } : null;
+  })
+  .filter((x): x is NonNullable<typeof x> => Boolean(x));
+
+const playableIds = new Set(playable.map((p) => p.storyId));
+const page = campaignPage(campaign);
+const appUrl = appStoreLink(campaign, page);
+const qrUrl = appStoreLink(`${campaign}_qr`, page);
+const endUrl = appStoreLink(`${campaign}_end`, page);
+---
+<div class="psalms-hero-action mt-2 sm:mt-6 grid gap-2 sm:gap-5 lg:grid-cols-[minmax(0,540px)_minmax(0,1fr)] lg:gap-8 lg:items-start" data-guide-hero-action data-psalms-hero>
+  <div class="min-w-0">
+    <nav aria-label="On this page" class="psalms-chips flex flex-wrap gap-1 sm:gap-2.5">
+      {chips.map((c) => {
+        if (c.storyId && playableIds.has(c.storyId)) {
+          const item = playable.find((p) => p.storyId === c.storyId)!;
+          return (
+            <>
+              <button
+                type="button"
+                class="pill-link pill-play"
+                data-psalm-chip={c.storyId}
+                data-state="paused"
+                aria-pressed="false"
+                aria-label={`Play ${item.story.title}, two-minute sample`}
+                data-play-label={`Play ${item.story.title}, two-minute sample`}
+                data-pause-label={`Pause ${item.story.title}`}
+              >
+                <svg class="pill-icon-play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" fill="currentColor" /></svg>
+                <svg class="pill-icon-pause" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" /><rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" /></svg>
+                <span>{c.label}</span>
+              </button>
+              <a href={c.href} class="pill-link pill-noscript" hidden>{c.label}</a>
+            </>
+          );
+        }
+        return <a href={c.href} class="pill-link">{c.label}</a>;
+      })}
+    </nav>
+
+    {playable.length > 0 && (
+      <div class="mt-2 sm:mt-4" data-psalm-players>
+        {playable.map((p, index) => (
+          <div class="psalm-panel" data-psalm-panel={p.storyId} hidden={index > 0}>
+            <SamplePlayer
+              sample={p.sample}
+              title={p.story.title}
+              heading={p.story.title}
+              free={isFree(p.story)}
+              totalMinutes={minutes(p.story)}
+              appUrl={endUrl}
+              qrUrl={qrUrl}
+              slim
+              androidSoon
+            />
+          </div>
+        ))}
+      </div>
+    )}
+  </div>
+
+  <div class="flex flex-col lg:flex-row lg:items-center gap-3.5 lg:gap-5" data-app-cta data-early-cta>
+    <div class="min-w-0 max-w-[440px]">
+      <p class="mb-1.5 sm:mb-2 small text-cream" data-psalms-pitch>Psalm 23 and Psalm 91 are read aloud in the app.</p>
+      <StoreZone appUrl={appUrl} />
+      <p class="mt-1.5 sm:mt-2.5 small text-cream/[0.82]" data-trial-note>{TRIAL_NOTE}</p>
+    </div>
+    <QrCode url={qrUrl} compact caption="Scan on iPhone" class="shrink-0" />
+  </div>
+
+  <noscript>
+    <style>
+      .psalms-chips .pill-play { display: none !important; }
+      .psalms-chips .pill-noscript { display: inline-flex !important; }
+    </style>
+  </noscript>
+</div>
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>('[data-psalms-hero]')) {
+    const chips = [...root.querySelectorAll<HTMLButtonElement>('[data-psalm-chip]')];
+    const panels = [...root.querySelectorAll<HTMLElement>('[data-psalm-panel]')];
+    if (chips.length === 0 || panels.length === 0) continue;
+
+    const panelById = new Map(panels.map((p) => [p.dataset.psalmPanel!, p]));
+    const chipById = new Map(chips.map((c) => [c.dataset.psalmChip!, c]));
+
+    const setChipState = (id: string, playing: boolean) => {
+      const chip = chipById.get(id);
+      if (!chip) return;
+      chip.dataset.state = playing ? 'playing' : 'paused';
+      chip.setAttribute('aria-pressed', String(playing));
+      chip.setAttribute('aria-label', (playing ? chip.dataset.pauseLabel : chip.dataset.playLabel)!);
+    };
+
+    const showPanel = (id: string) => {
+      for (const [panelId, panel] of panelById) {
+        const active = panelId === id;
+        if (!active) {
+          const otherAudio = panel.querySelector<HTMLAudioElement>('[data-sample-audio]');
+          if (otherAudio && !otherAudio.paused) otherAudio.pause();
+          const otherEnded = panel.querySelector<HTMLElement>('[data-sample-ended]');
+          const otherCard = panel.querySelector<HTMLElement>('[data-sample]');
+          if (otherEnded) otherEnded.hidden = true;
+          if (otherCard) otherCard.hidden = false;
+        }
+        panel.hidden = !active;
+        chipById.get(panelId)?.classList.toggle('is-selected', active);
+      }
+    };
+
+    // Psalm 23 is ready in the slim player by default.
+    chipById.get(panels[0].dataset.psalmPanel!)?.classList.add('is-selected');
+
+    for (const [id, panel] of panelById) {
+      const audio = panel.querySelector<HTMLAudioElement>('[data-sample-audio]');
+      if (!audio) continue;
+      audio.addEventListener('play', () => setChipState(id, true));
+      audio.addEventListener('pause', () => setChipState(id, false));
+      audio.addEventListener('ended', () => setChipState(id, false));
+    }
+
+    for (const chip of chips) {
+      chip.addEventListener('click', () => {
+        const id = chip.dataset.psalmChip!;
+        const panel = panelById.get(id);
+        if (!panel) return;
+        const alreadyVisible = !panel.hidden;
+        if (!alreadyVisible) {
+          showPanel(id);
+        }
+        const ended = panel.querySelector<HTMLElement>('[data-sample-ended]');
+        const replay = panel.querySelector<HTMLButtonElement>('[data-sample-replay]');
+        const playBtn = panel.querySelector<HTMLButtonElement>('[data-sample] .sample-play');
+        if (ended && !ended.hidden && replay) {
+          replay.click();
+        } else {
+          playBtn?.click();
+        }
+      });
+    }
+  }
+</script>
+
+<style>
+  .psalm-panel[hidden] { display: none; }
+  .pill-noscript[hidden] { display: none; }
+  .psalms-chips .pill-link {
+    padding-left: 7px;
+    padding-right: 7px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  @media (min-width: 640px) {
+    .psalms-chips .pill-link {
+      padding-left: 18px;
+      padding-right: 18px;
+      font-size: 16px;
+    }
+  }
+  .pill-play {
+    gap: 6px;
+    color: #E4C36F;
+    border-color: rgba(215, 168, 74, 0.65);
+  }
+  .pill-play.is-selected,
+  .pill-play[data-state='playing'] {
+    background: #102A46;
+    border-color: #D7A84A;
+  }
+  .pill-play svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+  }
+  .pill-play[data-state='paused'] .pill-icon-pause,
+  .pill-play[data-state='playing'] .pill-icon-play {
+    display: none;
+  }
+</style>
+
+<style is:global>
+  [data-guide-hero-action]:has(.sample-ended:not([hidden])) [data-early-cta] {
+    display: none;
+  }
+  [data-guide-hero-action]:has(.sample-ended:not([hidden])) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+</style>

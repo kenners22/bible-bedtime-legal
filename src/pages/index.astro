@@ -167,7 +167,7 @@ const siteJsonLd = {
   ],
 };
 ---
-<BaseLayout title={title} description={description}>
+<BaseLayout title={title} description={description} detectAndroid>
   <Fragment slot="head">
     <script type="application/ld+json" set:html={JSON.stringify(siteJsonLd)} />
     <script type="application/ld+json" set:html={JSON.stringify(faqJsonLd)} />

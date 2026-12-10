@@ -194,3 +194,25 @@
 .tap-list > li + li {
   margin-top: 18px !important;
 }
+
+/* Pre-launch Android notice: desktop shows the App Store button plus a quiet
+   coming-soon line; iPhone shows the App Store button only; Android phones show
+   the coming-soon line and a quiet iPhone/iPad link with no Play button or badge. */
+.store-soon,
+.store-android-only {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .store-soon {
+    display: block;
+  }
+}
+html[data-visitor='android'] .store-ios-btn {
+  display: none;
+}
+html[data-visitor='android'] .store-soon {
+  display: block;
+}
+html[data-visitor='android'] .store-android-only {
+  display: inline-flex;
+}

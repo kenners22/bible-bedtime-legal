@@ -1,0 +1,37 @@
+---
+// Store action area for guides, home hero and sample end cards.
+// On iPhone: gold App Store button.
+// On desktop: gold App Store button plus a quiet Android coming-soon line.
+// On Android phones (detected in BaseLayout): quiet Android coming-soon line
+// and a small tracked link for iPhone and iPad, with no Play button or badge.
+import { ANDROID_IOS_LINK_TEXT, ANDROID_SOON_TEXT } from '../lib/site';
+
+interface Props {
+  appUrl: string;
+  buttonText?: string;
+  buttonClass?: string;
+  androidSoon?: boolean;
+  class?: string;
+}
+
+const {
+  appUrl,
+  buttonText = 'Download on the App Store',
+  buttonClass = 'btn-gold w-full sm:w-auto',
+  androidSoon = true,
+  class: className = '',
+} = Astro.props;
+---
+<div class:list={['store-zone flex flex-col items-start gap-1.5', className]} data-store-zone>
+  <a href={appUrl} class:list={[buttonClass, androidSoon && 'store-ios-btn']}>{buttonText}</a>
+  {androidSoon && (
+    <>
+      <p class="store-soon small text-cream/[0.82]" data-android-soon>{ANDROID_SOON_TEXT}</p>
+      <a
+        href={appUrl}
+        class="store-android-only items-center min-h-[44px] small font-medium text-gold-light underline underline-offset-[3px] hover:text-gold"
+        data-android-ios-link
+      >{ANDROID_IOS_LINK_TEXT}</a>
+    </>
+  )}
+</div>

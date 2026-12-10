@@ -1,9 +1,16 @@
 ---
 import { appStoreLink } from '../lib/appstore';
-import { TRIAL_NOTE } from '../lib/site';
+import { sampleFor } from '../lib/samples';
+import { ANDROID_IOS_LINK_TEXT, ANDROID_SOON_TEXT, TRIAL_NOTE } from '../lib/site';
+import { isFree, minutes, stories } from '../lib/stories';
 import QrCode from './QrCode.astro';
+import SamplePlayer from './SamplePlayer.astro';
+
 const appStore = appStoreLink('site_home_hero');
 const qrUrl = appStoreLink('site_home_hero_qr');
+const endUrl = appStoreLink('site_home_hero_end');
+const story = stories.find((s) => s.id === 'genesis-creation-and-eden');
+const sample = sampleFor('genesis-creation-and-eden');
 ---
 <section class="relative isolate overflow-hidden">
   <picture>
@@ -20,25 +27,52 @@ const qrUrl = appStoreLink('site_home_hero_qr');
   <!-- Night-navy wash, as on the App Store screenshots: art glows through at the top, settles into the app navy. -->
   <div aria-hidden="true" class="hero-wash absolute inset-0 -z-10"></div>
 
-  <div class="wrap pt-10 pb-12 md:pt-20 lg:pt-[84px] lg:pb-24 grid gap-9 lg:gap-12 lg:grid-cols-[1.2fr_0.8fr] items-center">
+  <div class="wrap pt-5 pb-10 md:pt-14 lg:pt-[56px] lg:pb-20 grid gap-8 lg:gap-12 lg:grid-cols-[1.2fr_0.8fr] items-center">
     <div>
       <p class="eyebrow">Bible Bedtimes · Christian sleep app for iPhone and iPad</p>
-      <h1 class="mt-4 sm:mt-5 font-serif font-medium leading-[1.02] text-[46px] sm:text-[64px] lg:text-[76px] max-w-[640px]">
+      <h1 class="mt-2.5 sm:mt-4 font-serif font-medium leading-[1.02] text-[44px] sm:text-[64px] lg:text-[74px] max-w-[640px]">
         A calmer way<br />
         <span class="text-gold-light">to end the day.</span>
       </h1>
-      <p class="lead mt-4 sm:mt-6 max-w-[34em]">
+      <p class="lead mt-2.5 sm:mt-5 max-w-[34em]">
         Bible Bedtimes is a Christian sleep app of calm Bible stories read aloud, with tonight’s Scripture passage and a gentle Daily Teaching, together in one quiet app.
       </p>
-      <div class="mt-7 sm:mt-8" data-app-cta>
-        <div class="flex flex-col sm:flex-row sm:flex-wrap gap-3 sm:gap-[14px]">
-          <a href={appStore} class="btn-gold">Download on the App Store</a>
-          <a href="#inside" class="btn-outline">See inside the app</a>
+      <div class="hero-cta-wrap mt-4 sm:mt-6" data-app-cta data-hero-cta>
+        <div class="hero-store-stack flex flex-col gap-2" data-hero-early-btns>
+          <div class="flex flex-col sm:flex-row sm:flex-wrap gap-2.5 sm:gap-[14px]">
+            <a href={appStore} class="btn-gold store-ios-btn">Download on the App Store</a>
+            <a href="#inside" class="btn-outline">See inside the app</a>
+          </div>
+          <div class="hero-android-block flex-col items-start">
+            <p class="store-soon small text-cream/[0.82]" data-android-soon>{ANDROID_SOON_TEXT}</p>
+            <a
+              href={appStore}
+              class="store-android-only items-center min-h-[44px] small font-medium text-gold-light underline underline-offset-[3px] hover:text-gold"
+              data-android-ios-link
+            >{ANDROID_IOS_LINK_TEXT}</a>
+          </div>
         </div>
-        <div class="mt-5 flex flex-col lg:flex-row lg:items-center gap-4 lg:gap-5">
+
+        {sample && story && (
+          <div class="mt-2.5 sm:mt-3.5 max-w-[520px]">
+            <SamplePlayer
+              sample={sample}
+              title={story.title}
+              heading={`Hear two minutes: ${story.title}`}
+              free={isFree(story)}
+              totalMinutes={minutes(story)}
+              appUrl={endUrl}
+              qrUrl={qrUrl}
+              slim
+              androidSoon
+            />
+          </div>
+        )}
+
+        <div class="mt-2.5 sm:mt-4 flex flex-col lg:flex-row lg:items-center gap-3 lg:gap-5" data-hero-early-foot>
           <div class="min-w-0">
             <p class="small text-cream/[0.82]" data-trial-note>{TRIAL_NOTE}</p>
-            <ul class="mt-3 flex flex-col sm:flex-row sm:flex-wrap gap-x-[22px] gap-y-2 small text-cream/75">
+            <ul class="mt-2 sm:mt-3 flex flex-wrap gap-x-[20px] gap-y-1.5 small text-cream/75">
               <li class="flex items-center gap-2"><span aria-hidden="true" class="h-[7px] w-[7px] rounded-full bg-gold"></span>Free to download</li>
               <li class="flex items-center gap-2"><span aria-hidden="true" class="h-[7px] w-[7px] rounded-full bg-gold"></span>Sleep timer included</li>
             </ul>
@@ -76,5 +110,24 @@ const qrUrl = appStoreLink('site_home_hero_qr');
   }
   .hero-phones img {
     filter: drop-shadow(0 30px 40px rgba(0, 0, 0, 0.5));
+  }
+</style>
+
+<style is:global>
+  .hero-android-block {
+    display: none;
+  }
+  @media (min-width: 1024px) {
+    .hero-android-block {
+      display: flex;
+    }
+  }
+  html[data-visitor='android'] .hero-android-block {
+    display: flex;
+    order: -1;
+  }
+  [data-hero-cta]:has(.sample-ended:not([hidden])) [data-hero-early-btns],
+  [data-hero-cta]:has(.sample-ended:not([hidden])) [data-hero-early-foot] {
+    display: none;
   }
 </style>

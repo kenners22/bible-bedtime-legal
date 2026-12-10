@@ -1,5 +1,6 @@
-// Captures viewport and full-page review screenshots of key pages after a build.
-// Used on pull requests to inspect layout changes at desktop (1280) and phone (390) widths.
+// Captures viewport and full-page review screenshots of the five main landing
+// pages after a build, across desktop (1280), iPhone Safari (390x844, 716px of
+// page) and Android Chrome (412x915, 787px of page), plus post-sample end cards.
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -9,6 +10,11 @@ const root = path.resolve(import.meta.dirname, '..');
 const distDir = path.join(root, 'dist');
 const sampleDir = path.join(root, 'dist-sample');
 const outDir = path.join(root, 'pr-screenshots');
+
+const IPHONE_UA =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+const ANDROID_UA =
+  'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -89,26 +95,54 @@ const sampleServer = fs.existsSync(sampleDir) ? await serveDir(sampleDir) : null
 const browser = await chromium.launch();
 
 try {
-  const page = await browser.newPage();
-  await page.route('https://static.cloudflareinsights.com/**', (r) => r.abort());
-
   const targets = [
     { name: 'prayers', route: '/bedtime-prayers-for-adults/', full: true },
     { name: 'sleep-stories', route: '/bible-sleep-stories/', full: false },
+    { name: 'verses', route: '/bible-verses-for-sleep/', full: false },
+    { name: 'psalms', route: '/psalms-for-sleep/', full: false },
     { name: 'home', route: '/', full: false },
   ];
 
-  const viewports = [
-    { label: '1280', width: 1280, height: 900 },
-    { label: '390', width: 390, height: 844 },
+  const profiles = [
+    { label: '1280', width: 1280, height: 800, fold: 800, userAgent: undefined },
+    { label: '390', width: 390, height: 844, fold: 716, userAgent: IPHONE_UA },
+    { label: '412-android', width: 412, height: 915, fold: 787, userAgent: ANDROID_UA },
   ];
 
-  for (const target of targets) {
-    for (const vp of viewports) {
-      await page.setViewportSize({ width: vp.width, height: vp.height });
+  const report = [];
+
+  for (const profile of profiles) {
+    const context = await browser.newContext({
+      viewport: { width: profile.width, height: profile.height },
+      ...(profile.userAgent ? { userAgent: profile.userAgent } : {}),
+    });
+    const page = await context.newPage();
+    await page.route('https://static.cloudflareinsights.com/**', (r) => r.abort());
+
+    for (const target of targets) {
       await openPage(page, `${mainServer.origin}${target.route}`);
-      await page.screenshot({ path: path.join(outDir, `${target.name}-${vp.label}.png`) });
-      if (target.full) {
+      const metrics = await page.evaluate((fold) => {
+        const bottomOf = (sel) => {
+          const el = [...document.querySelectorAll(sel)].find((node) => {
+            const rect = node.getBoundingClientRect();
+            return rect.width > 0 && rect.height > 0;
+          });
+          if (!el) return null;
+          const rect = el.getBoundingClientRect();
+          return Math.round(rect.bottom);
+        };
+        const player = bottomOf('[data-sample]');
+        const store = bottomOf(
+          '[data-early-cta] a.btn-gold, [data-hero-early-btns] a.btn-gold, [data-early-cta] [data-android-ios-link], [data-hero-early-btns] [data-android-ios-link]',
+        );
+        const trial = bottomOf('[data-early-cta] [data-trial-note], [data-hero-early-foot] [data-trial-note]');
+        const maxBottom = Math.max(player ?? 0, store ?? 0, trial ?? 0);
+        return { player, store, trial, maxBottom, spare: fold - maxBottom };
+      }, profile.fold);
+      report.push({ page: target.name, profile: profile.label, fold: profile.fold, ...metrics });
+
+      await page.screenshot({ path: path.join(outDir, `${target.name}-${profile.label}.png`) });
+      if (target.full && profile.label !== '412-android') {
         await page.evaluate(async () => {
           for (const img of document.querySelectorAll('img[loading="lazy"]')) {
             img.loading = 'eager';
@@ -128,26 +162,45 @@ try {
           );
         });
         await page.waitForTimeout(150);
-        await page.screenshot({ path: path.join(outDir, `${target.name}-${vp.label}-full.png`), fullPage: true });
+        await page.screenshot({ path: path.join(outDir, `${target.name}-${profile.label}-full.png`), fullPage: true });
       }
+    }
+    await context.close();
+  }
+
+  // Capture ended-state cards on prayers (Premium) and sleep-stories (Free) at 1280 and 390.
+  if (sampleServer) {
+    const endedTargets = [
+      { name: 'prayers', route: '/bedtime-prayers-for-adults/' },
+      { name: 'sleep-stories', route: '/bible-sleep-stories/' },
+    ];
+    for (const profile of profiles.filter((p) => p.label !== '412-android')) {
+      const context = await browser.newContext({
+        viewport: { width: profile.width, height: profile.height },
+        ...(profile.userAgent ? { userAgent: profile.userAgent } : {}),
+      });
+      const page = await context.newPage();
+      await page.route('https://static.cloudflareinsights.com/**', (r) => r.abort());
+      for (const target of endedTargets) {
+        await openPage(page, `${sampleServer.origin}${target.route}`);
+        const playBtn = page.locator('[data-sample] .sample-play').first();
+        const endedBar = page.locator('[data-sample-ended]').first();
+        if ((await playBtn.count()) > 0 && (await endedBar.count()) > 0) {
+          await playBtn.click();
+          await endedBar.waitFor({ state: 'visible', timeout: 20_000 });
+          await page.waitForTimeout(150);
+          await page.screenshot({ path: path.join(outDir, `${target.name}-${profile.label}-ended.png`) });
+        }
+      }
+      await context.close();
     }
   }
 
-  // If the stand-in sample build has the post-sample bar on the prayers page,
-  // play the short stand-in sample to its end and capture that state too.
-  if (sampleServer) {
-    for (const vp of viewports) {
-      await page.setViewportSize({ width: vp.width, height: vp.height });
-      await openPage(page, `${sampleServer.origin}/bedtime-prayers-for-adults/`);
-      const playBtn = page.locator('[data-sample] .sample-play');
-      const endedBar = page.locator('[data-sample-ended]');
-      if ((await playBtn.count()) > 0 && (await endedBar.count()) > 0) {
-        await playBtn.click();
-        await endedBar.waitFor({ state: 'visible', timeout: 20_000 });
-        await page.waitForTimeout(150);
-        await page.screenshot({ path: path.join(outDir, `prayers-${vp.label}-ended.png`) });
-      }
-    }
+  fs.writeFileSync(path.join(outDir, 'fold-metrics.json'), JSON.stringify(report, null, 2));
+  for (const row of report) {
+    console.log(
+      `${row.page.padEnd(14)} ${row.profile.padEnd(12)} fold=${row.fold} player=${row.player} store=${row.store} trial=${row.trial} max=${row.maxBottom} spare=${row.spare}px`,
+    );
   }
 } finally {
   await browser.close();

@@ -286,7 +286,10 @@ test.describe('static output contract', () => {
     expect(verses).toContain('I will both lay me down in peace, and sleep: for thou, LORD, only makest me dwell in safety.');
     const stories = fs.readFileSync(path.join(dist, 'bible-sleep-stories/index.html'), 'utf8');
     expect(stories).toContain('Genesis — Creation and Eden');
-    expect(stories).not.toMatch(/Android|5-star/i);
+    expect(stories).not.toMatch(/5-star/i);
+    expect(stories).toContain('On Android? Bible Bedtimes is coming soon to Google Play.');
+    expect(stories).not.toContain('play.google.com');
+    expect(stories).not.toMatch(/Get it on Google Play/i);
     expect(stories).toContain('Three stories stay free. Premium has a 14\u2011day free trial for eligible new subscribers, then £4.99 a month or £34.99 a year unless you cancel.');
   });
 

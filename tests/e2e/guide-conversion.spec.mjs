@@ -1,6 +1,7 @@
-// Conversion checks for the bedtime prayers and Bible sleep stories pages,
-// the post-sample keep-listening bar, site-wide 14-day free trial wording,
-// build-time desktop QR codes, and title brand suffixes.
+// Conversion and first-screen checks across all five landing pages (prayers,
+// sleep stories, verses, Psalms and home), the finished end-of-sample card,
+// pre-launch Android handling, Psalms playable chips, site-wide 14-day free
+// trial wording, build-time desktop QR codes, and title brand suffixes.
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import fs from 'node:fs';
@@ -10,8 +11,22 @@ const root = path.resolve(import.meta.dirname, '../..');
 const dist = path.join(root, 'dist');
 const SHIPPED = 'http://127.0.0.1:18765';
 const SAMPLE = 'http://127.0.0.1:18766';
-const TRIAL_NOTE =
-  'Three stories stay free. Premium has a 14\u2011day free trial for eligible new subscribers, then £4.99 a month or £34.99 a year unless you cancel.';
+const TRIAL_TERMS =
+  'a 14\u2011day free trial for eligible new subscribers, then £4.99 a month or £34.99 a year unless you cancel.';
+const TRIAL_NOTE = `Three stories stay free. Premium has ${TRIAL_TERMS}`;
+const ANDROID_SOON = 'On Android? Bible Bedtimes is coming soon to Google Play.';
+const ANDROID_IOS_LINK = 'Available now on iPhone and iPad';
+
+const IPHONE_UA =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+const ANDROID_UA =
+  'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+
+// Visible page heights inside phone browser chrome:
+// iPhone Safari 390x844 -> 716px of page; Android Chrome 412x915 -> 787px of page.
+const IPHONE_FOLD = 716;
+const ANDROID_FOLD = 787;
+const DESKTOP_FOLD = 800;
 
 function listHtml(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -50,133 +65,438 @@ async function open(page, origin, route, sounds = []) {
   return sounds;
 }
 
-const featuredGuides = [
+const landingPages = [
   {
+    name: 'prayers',
     route: '/bedtime-prayers-for-adults/',
+    isGuide: true,
     storyTitle: 'Psalm 23 — The Shepherd',
     samplePath: '/samples/psalm-23-the-shepherd.m4a',
     free: false,
+    totalMinutes: 17,
     ct: 'site_guide_prayers',
     ppid: '1d9bac35-aca3-441c-9731-674d291d9b08',
+    storeScope: '[data-early-cta]',
+    trialScope: '[data-early-cta]',
+    playerSelector: '[data-guide-hero-action] [data-sample]',
+    endedSelector: '[data-guide-hero-action] [data-sample-ended]',
+    liveSelector: '[data-guide-hero-action] [data-sample-live]',
+    expectedLabel: 'Psalm 23 — The Shepherd · read aloud',
   },
   {
+    name: 'sleep-stories',
     route: '/bible-sleep-stories/',
+    isGuide: true,
     storyTitle: 'Genesis — Creation and Eden',
     samplePath: '/samples/genesis-creation-and-eden.m4a',
     free: true,
+    totalMinutes: 18,
     ct: 'site_guide_sleep_stories',
     ppid: '1d9bac35-aca3-441c-9731-674d291d9b08',
+    storeScope: '[data-early-cta]',
+    trialScope: '[data-early-cta]',
+    playerSelector: '[data-guide-hero-action] [data-sample]',
+    endedSelector: '[data-guide-hero-action] [data-sample-ended]',
+    liveSelector: '[data-guide-hero-action] [data-sample-live]',
+    expectedLabel: 'Genesis — Creation and Eden · read aloud',
+  },
+  {
+    name: 'verses',
+    route: '/bible-verses-for-sleep/',
+    isGuide: true,
+    storyTitle: 'Psalm 23 — The Shepherd',
+    samplePath: '/samples/psalm-23-the-shepherd.m4a',
+    free: false,
+    totalMinutes: 17,
+    ct: 'site_guide_verses_sleep',
+    ppid: 'cd4c6bd7-c68c-4dcf-9ae9-35d0a3556df6',
+    storeScope: '[data-early-cta]',
+    trialScope: '[data-early-cta]',
+    playerSelector: '[data-guide-hero-action] [data-sample]',
+    endedSelector: '[data-guide-hero-action] [data-sample-ended]',
+    liveSelector: '[data-guide-hero-action] [data-sample-live]',
+    expectedLabel: 'Psalm 23 — The Shepherd · read aloud',
+    desktopPitch: 'Tonight’s passage and a short teaching are free in the app every night.',
+  },
+  {
+    name: 'psalms',
+    route: '/psalms-for-sleep/',
+    isGuide: true,
+    storyTitle: 'Psalm 23 — The Shepherd',
+    samplePath: '/samples/psalm-23-the-shepherd.m4a',
+    free: false,
+    totalMinutes: 17,
+    ct: 'site_guide_psalms_sleep',
+    ppid: 'fe89002d-946b-4bc9-b981-d5663935c1bf',
+    storeScope: '[data-early-cta]',
+    trialScope: '[data-early-cta]',
+    playerSelector: '[data-psalm-panel="psalm-23-the-shepherd"] [data-sample]',
+    endedSelector: '[data-psalm-panel="psalm-23-the-shepherd"] [data-sample-ended]',
+    liveSelector: '[data-psalm-panel="psalm-23-the-shepherd"] [data-sample-live]',
+    desktopPitch: 'Psalm 23 and Psalm 91 are read aloud in the app.',
+  },
+  {
+    name: 'home',
+    route: '/',
+    isGuide: false,
+    storyTitle: 'Genesis — Creation and Eden',
+    samplePath: '/samples/genesis-creation-and-eden.m4a',
+    free: true,
+    totalMinutes: 18,
+    ct: 'site_home_hero',
+    ppid: null,
+    storeScope: '[data-hero-early-btns]',
+    trialScope: '[data-hero-early-foot]',
+    playerSelector: '[data-hero-cta] [data-sample]',
+    endedSelector: '[data-hero-cta] [data-sample-ended]',
+    liveSelector: '[data-hero-cta] [data-sample-live]',
   },
 ];
 
-test.describe('featured guide pages: sample player, early CTA, and keep-listening bar', () => {
-  for (const guide of featuredGuides) {
-    test(`${guide.route} shows the sample player and early App Store button in the first screen on a phone, with no audio fetched before play`, async ({ page }) => {
-      await page.setViewportSize({ width: 390, height: 844 });
-      const sounds = await open(page, SHIPPED, guide.route);
-      await page.waitForTimeout(500);
+test.describe('all five landing pages: first screen on iPhone, Android and desktop', () => {
+  for (const item of landingPages) {
+    test(`${item.route} keeps player, store button and trial line inside 716px on iPhone 390x844 with no audio fetched before play`, async ({ browser }) => {
+      const context = await browser.newContext({ viewport: { width: 390, height: 844 }, userAgent: IPHONE_UA });
+      const page = await context.newPage();
+      const sounds = await open(page, SHIPPED, item.route);
+      await page.waitForTimeout(400);
       expect(sounds).toEqual([]);
 
-      const player = page.locator('[data-sample]');
+      if (item.isGuide) {
+        await expect(page.locator('nav[aria-label="Breadcrumb"]')).toBeHidden();
+        await expect(page.locator('aside.app-panel a.btn-gold')).toHaveCount(1);
+      }
+
+      const player = page.locator(item.playerSelector);
       await expect(player).toBeVisible();
-      await expect(player).toContainText('Hear the first two minutes');
-      await expect(player).toContainText(guide.storyTitle);
+      await expect(player).toContainText(item.storyTitle);
+      if (item.expectedLabel) await expect(player).toContainText(item.expectedLabel);
       await expect(player.locator('audio')).toHaveAttribute('preload', 'none');
       await expect(player.locator('audio')).not.toHaveAttribute('autoplay', /.*/);
 
+      const storeBtn = page.locator(`${item.storeScope} a.btn-gold.store-ios-btn`);
+      const trialNote = page.locator(`${item.trialScope} [data-trial-note]`);
+      await expect(storeBtn).toBeVisible();
+      await expect(trialNote).toBeVisible();
+      await expect(trialNote).toHaveText(TRIAL_NOTE);
+
+      // Quiet Android notice is hidden on iPhone.
+      await expect(page.locator(`${item.storeScope} [data-android-soon]`)).toBeHidden();
+      await expect(page.locator(`${item.storeScope} [data-android-ios-link]`)).toBeHidden();
+
       const playerBox = await player.boundingBox();
-      expect(playerBox.y + playerBox.height, 'sample player inside first screen at 390x844').toBeLessThanOrEqual(844);
+      const btnBox = await storeBtn.boundingBox();
+      const trialBox = await trialNote.boundingBox();
+      expect(playerBox.y + playerBox.height, `${item.route} player bottom <= ${IPHONE_FOLD}`).toBeLessThanOrEqual(IPHONE_FOLD);
+      expect(btnBox.y + btnBox.height, `${item.route} button bottom <= ${IPHONE_FOLD}`).toBeLessThanOrEqual(IPHONE_FOLD);
+      expect(trialBox.y + trialBox.height, `${item.route} trial bottom <= ${IPHONE_FOLD}`).toBeLessThanOrEqual(IPHONE_FOLD);
 
-      const earlyCta = page.locator('[data-early-cta] a.btn-gold');
-      await expect(earlyCta).toBeVisible();
-      const ctaBox = await earlyCta.boundingBox();
-      expect(ctaBox.y + ctaBox.height, 'early App Store button inside first screen at 390x844').toBeLessThanOrEqual(844);
-
-      const earlyHref = new URL(await earlyCta.getAttribute('href'));
-      expect(earlyHref.searchParams.get('ct')).toBe(guide.ct);
-      expect(earlyHref.searchParams.get('ppid')).toBe(guide.ppid);
-
-      // The later AppCta panel stays on the page too.
-      await expect(page.locator('aside.app-panel a.btn-gold')).toHaveCount(1);
+      const href = new URL(await storeBtn.getAttribute('href'));
+      expect(href.searchParams.get('pt')).toBe('128800181');
+      expect(href.searchParams.get('ct')).toBe(item.ct);
+      expect(href.searchParams.get('ppid')).toBe(item.ppid);
+      expect(href.searchParams.get('mt')).toBe('8');
 
       // Pressing play fetches the shipped sample and plays; pressing again pauses.
       const playButton = player.locator('button.sample-play');
       await playButton.click();
       await expect(playButton).toHaveAttribute('data-state', 'playing');
-      expect(sounds.some((u) => u.endsWith(guide.samplePath))).toBe(true);
+      expect(sounds.some((u) => u.endsWith(item.samplePath))).toBe(true);
       await expect.poll(() => player.locator('audio').evaluate((a) => a.currentTime)).toBeGreaterThan(0);
 
       await playButton.click();
       await expect(playButton).toHaveAttribute('data-state', 'paused');
+      await context.close();
     });
 
-    test(`${guide.route} shows a calm, inline, dismissible keep-listening bar when the sample ends`, async ({ page }) => {
-      await page.setViewportSize({ width: 390, height: 844 });
-      const sounds = await open(page, SAMPLE, guide.route);
-      await page.waitForTimeout(400);
+    test(`${item.route} shows the quiet coming-soon Android line (no Play badge) above the fold on Android 412x915`, async ({ browser }) => {
+      const context = await browser.newContext({ viewport: { width: 412, height: 915 }, userAgent: ANDROID_UA });
+      const page = await context.newPage();
+      await open(page, SHIPPED, item.route);
+
+      const player = page.locator(item.playerSelector);
+      const androidSoon = page.locator(`${item.storeScope} [data-android-soon]`);
+      const iosLink = page.locator(`${item.storeScope} [data-android-ios-link]`);
+      const iosBtn = page.locator(`${item.storeScope} a.btn-gold.store-ios-btn`);
+      const trialNote = page.locator(`${item.trialScope} [data-trial-note]`);
+
+      await expect(player).toBeVisible();
+      await expect(androidSoon).toBeVisible();
+      await expect(androidSoon).toHaveText(ANDROID_SOON);
+      await expect(iosLink).toBeVisible();
+      await expect(iosLink).toHaveText(ANDROID_IOS_LINK);
+      await expect(iosBtn).toBeHidden();
+      await expect(trialNote).toBeVisible();
+
+      // No Google Play button, badge, or Play Store link anywhere on the page.
+      await expect(page.locator('a[href*="play.google.com"]')).toHaveCount(0);
+      await expect(page.locator('main')).not.toContainText(/Get it on Google Play/i);
+
+      const playerBox = await player.boundingBox();
+      const soonBox = await androidSoon.boundingBox();
+      const iosLinkBox = await iosLink.boundingBox();
+      const trialBox = await trialNote.boundingBox();
+      expect(iosLinkBox.height, `${item.route} Android iPhone/iPad link >= 44px`).toBeGreaterThanOrEqual(44);
+      expect(playerBox.y + playerBox.height, `${item.route} Android player <= ${ANDROID_FOLD}`).toBeLessThanOrEqual(ANDROID_FOLD);
+      expect(soonBox.y + soonBox.height, `${item.route} Android notice <= ${ANDROID_FOLD}`).toBeLessThanOrEqual(ANDROID_FOLD);
+      expect(iosLinkBox.y + iosLinkBox.height, `${item.route} Android iPhone link <= ${ANDROID_FOLD}`).toBeLessThanOrEqual(ANDROID_FOLD);
+      expect(trialBox.y + trialBox.height, `${item.route} Android trial <= ${ANDROID_FOLD}`).toBeLessThanOrEqual(ANDROID_FOLD);
+
+      const href = new URL(await iosLink.getAttribute('href'));
+      expect(href.searchParams.get('pt')).toBe('128800181');
+      expect(href.searchParams.get('ct')).toBe(item.ct);
+      expect(href.searchParams.get('ppid')).toBe(item.ppid);
+      expect(href.searchParams.get('mt')).toBe('8');
+
+      // Axe clean on Android view.
+      const results = await new AxeBuilder({ page }).analyze();
+      const blocking = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+      expect(blocking).toEqual([]);
+      await context.close();
+    });
+
+    test(`${item.route} keeps player, store button, Android line, trial line and QR above 800px on desktop 1280`, async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await open(page, SHIPPED, item.route);
+
+      if (item.isGuide) {
+        await expect(page.locator('nav[aria-label="Breadcrumb"]')).toBeVisible();
+      }
+      if (item.desktopPitch) {
+        await expect(page.locator(item.storeScope)).toContainText(item.desktopPitch);
+      }
+
+      const player = page.locator(item.playerSelector);
+      const storeBtn = page.locator(`${item.storeScope} a.btn-gold.store-ios-btn`);
+      const androidSoon = page.locator(`${item.storeScope} [data-android-soon]`);
+      const trialNote = page.locator(`${item.trialScope} [data-trial-note]`);
+      const qr = page.locator(`${item.trialScope} [data-qr]:not([data-sample-ended] [data-qr])`);
+
+      await expect(player).toBeVisible();
+      await expect(storeBtn).toBeVisible();
+      await expect(androidSoon).toBeVisible();
+      await expect(androidSoon).toHaveText(ANDROID_SOON);
+      await expect(trialNote).toBeVisible();
+      await expect(qr).toBeVisible();
+
+      for (const [label, loc] of [
+        ['player', player],
+        ['store button', storeBtn],
+        ['Android line', androidSoon],
+        ['trial line', trialNote],
+        ['QR', qr],
+      ]) {
+        const box = await loc.boundingBox();
+        expect(box.y + box.height, `${item.route} desktop ${label} <= ${DESKTOP_FOLD}`).toBeLessThanOrEqual(DESKTOP_FOLD);
+      }
+    });
+  }
+});
+
+test.describe('finished end-of-sample card on guides and home', () => {
+  for (const item of landingPages) {
+    test(`${item.route} swaps the player for the finished end card with minutes left, truthful terms, Listen again and tracked _end link`, async ({ browser }) => {
+      const context = await browser.newContext({ viewport: { width: 390, height: 844 }, userAgent: IPHONE_UA });
+      const page = await context.newPage();
+      const sounds = await open(page, SAMPLE, item.route);
+      await page.waitForTimeout(300);
       expect(sounds).toEqual([]);
 
-      const playButton = page.locator('[data-sample] button.sample-play');
-      const endedBar = page.locator('[data-sample-ended]');
-      const earlyCta = page.locator('[data-early-cta]');
-      await expect(endedBar).toBeHidden();
-      await expect(earlyCta).toBeVisible();
+      const player = page.locator(item.playerSelector);
+      const playButton = player.locator('button.sample-play');
+      const endedCard = page.locator(item.endedSelector);
+      await expect(endedCard).toBeHidden();
 
       // Keyboard play works too.
       await playButton.focus();
       await page.keyboard.press('Enter');
       await expect(playButton).toHaveAttribute('data-state', 'playing');
-      await expect(page.locator('.sample-time')).toContainText('Time left:');
+      await expect(player.locator('.sample-time')).toContainText('Time left:');
 
-      // Wait for the 10-second stand-in sample to finish.
-      const expectedCopy = guide.free
-        ? 'Keep listening free in the app'
-        : 'Hear the whole story in the app with Premium';
-      await expect(endedBar).toBeVisible({ timeout: 20_000 });
-      await expect(endedBar).toContainText(guide.storyTitle);
-      await expect(endedBar).toContainText(expectedCopy);
-      if (!guide.free) {
-        await expect(endedBar).not.toContainText(/free app/i);
+      const expectedTitle = `That was two minutes of ${item.storyTitle}.`;
+      const expectedBody = item.free
+        ? `The whole ${item.totalMinutes} minutes are free in the app. No subscription needed.`
+        : `The other ${item.totalMinutes - 2} minutes are in the app with Premium: ${TRIAL_TERMS}`;
+
+      await expect(endedCard).toBeVisible({ timeout: 30_000 });
+      // Replaces the resting player card and hides the early CTA so buttons never repeat.
+      await expect(player).toBeHidden();
+      if (item.isGuide) {
+        await expect(page.locator('[data-early-cta]')).toBeHidden();
+      } else {
+        await expect(page.locator('[data-hero-early-btns]')).toBeHidden();
+        await expect(page.locator('[data-hero-early-foot]')).toBeHidden();
       }
-      await expect(endedBar).toContainText(TRIAL_NOTE);
-      await expect(page.locator('[data-sample-live]')).toHaveText(`${guide.storyTitle}. ${expectedCopy}.`);
 
-      // While the post-sample bar is open, the early button and trial line hide so they never appear twice.
-      await expect(earlyCta).toBeHidden();
+      await expect(endedCard.locator('[data-sample-ended-title]')).toHaveText(expectedTitle);
+      await expect(endedCard.locator('[data-sample-ended-copy]')).toHaveText(expectedBody);
+      if (item.free) {
+        await expect(endedCard).not.toContainText(/free trial|Premium/i);
+      } else {
+        await expect(endedCard).not.toContainText(/free app|No subscription needed/i);
+      }
+      await expect(page.locator(item.liveSelector)).toHaveText(`${expectedTitle} ${expectedBody}`);
 
-      const barLink = endedBar.locator('a.btn-gold');
+      // Fits inside the 716px first screen on iPhone 390x844.
+      const endedBox = await endedCard.boundingBox();
+      expect(endedBox.y + endedBox.height, `${item.route} end card bottom <= ${IPHONE_FOLD}`).toBeLessThanOrEqual(IPHONE_FOLD);
+
+      // Calm and inline: never a fixed/absolute pop-up covering the text.
+      const position = await endedCard.evaluate((el) => getComputedStyle(el).position);
+      expect(position).toBe('static');
+
+      const barLink = endedCard.locator('a.btn-gold');
       await expect(barLink).toHaveText('Download on the App Store');
       const href = new URL(await barLink.getAttribute('href'));
       expect(href.searchParams.get('pt')).toBe('128800181');
-      expect(href.searchParams.get('ct')).toBe(`${guide.ct}_end`);
+      expect(href.searchParams.get('ct')).toBe(`${item.ct}_end`);
       expect(href.searchParams.get('ct').length).toBeLessThanOrEqual(30);
-      expect(href.searchParams.get('ppid')).toBe(guide.ppid);
+      expect(href.searchParams.get('ppid')).toBe(item.ppid);
       expect(href.searchParams.get('mt')).toBe('8');
 
-      // Calm and inline: never a fixed/absolute pop-up covering the text.
-      const position = await endedBar.evaluate((el) => getComputedStyle(el).position);
-      expect(position).toBe('static');
-
-      // Axe clean while the bar is visible.
+      // Axe clean while the end card is visible.
       const results = await new AxeBuilder({ page }).analyze();
       const blocking = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
       expect(blocking).toEqual([]);
 
-      // Dismissible with a >=44px target, returning focus to the play button and restoring the early CTA.
-      const dismissBtn = endedBar.locator('[data-sample-dismiss]');
-      const dismissBox = await dismissBtn.boundingBox();
-      expect(dismissBox.width).toBeGreaterThanOrEqual(44);
-      expect(dismissBox.height).toBeGreaterThanOrEqual(44);
-      await dismissBtn.click();
-      await expect(endedBar).toBeHidden();
-      await expect(earlyCta).toBeVisible();
-      await expect(playButton).toBeFocused();
+      // Listen again has a >=44px target, closes the end card, restores the player and replays.
+      const replayBtn = endedCard.locator('[data-sample-replay]');
+      await expect(replayBtn).toHaveText('Listen again');
+      const replayBox = await replayBtn.boundingBox();
+      expect(replayBox.height).toBeGreaterThanOrEqual(44);
+      await replayBtn.click();
+      await expect(endedCard).toBeHidden();
+      await expect(player).toBeVisible();
+      await expect(playButton).toHaveAttribute('data-state', 'playing');
+
+      // Pause, wait? No: verify dismiss button works cleanly by triggering ended once more or checking dismiss target on a second load.
+      await playButton.click();
+      await expect(playButton).toHaveAttribute('data-state', 'paused');
+      await context.close();
     });
   }
+
+  test('on desktop 1280, the finished end card keeps the QR code in view with _qr token and ppid, and dismiss restores the player and early CTA', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await open(page, SAMPLE, '/bedtime-prayers-for-adults/');
+
+    const player = page.locator('[data-guide-hero-action] [data-sample]');
+    const playButton = player.locator('button.sample-play');
+    const endedCard = page.locator('[data-guide-hero-action] [data-sample-ended]');
+    const earlyCta = page.locator('[data-early-cta]');
+
+    await playButton.click();
+    await expect(endedCard).toBeVisible({ timeout: 20_000 });
+    await expect(earlyCta).toBeHidden();
+
+    const endQr = endedCard.locator('[data-qr]');
+    await expect(endQr).toBeVisible();
+    const qrUrl = new URL(await endQr.getAttribute('data-qr-link'));
+    expect(qrUrl.searchParams.get('ct')).toBe('site_guide_prayers_qr');
+    expect(qrUrl.searchParams.get('ppid')).toBe('1d9bac35-aca3-441c-9731-674d291d9b08');
+    await expect(endedCard.locator('[data-android-soon]')).toBeVisible();
+
+    const dismissBtn = endedCard.locator('[data-sample-dismiss]');
+    const dismissBox = await dismissBtn.boundingBox();
+    expect(dismissBox.width).toBeGreaterThanOrEqual(44);
+    expect(dismissBox.height).toBeGreaterThanOrEqual(44);
+    await dismissBtn.click();
+    await expect(endedCard).toBeHidden();
+    await expect(player).toBeVisible();
+    await expect(earlyCta).toBeVisible();
+    await expect(playButton).toBeFocused();
+  });
+});
+
+test.describe('Psalms guide playable chips', () => {
+  test('Psalm 23 and Psalm 91 chips switch and play their two-minute samples while the other five jump to text', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const sounds = await open(page, SHIPPED, '/psalms-for-sleep/');
+    await page.waitForTimeout(300);
+    expect(sounds).toEqual([]);
+
+    // Five anchor jump links stay as links; Psalm 23 and Psalm 91 are play chip buttons.
+    const nav = page.locator('nav[aria-label="On this page"]');
+    for (const n of ['4', '121', '131', '139', '62']) {
+      await expect(nav.locator(`a[href="#psalm-${n}"]`)).toBeVisible();
+    }
+    const chip23 = nav.locator('button[data-psalm-chip="psalm-23-the-shepherd"]');
+    const chip91 = nav.locator('button[data-psalm-chip="psalm-91-under-the-shadow"]');
+    await expect(chip23).toBeVisible();
+    await expect(chip91).toBeVisible();
+    await expect(chip23).toHaveAttribute('aria-pressed', 'false');
+    await expect(chip91).toHaveAttribute('aria-pressed', 'false');
+
+    // Clicking Psalm 23 plays Psalm 23 in the slim player.
+    await chip23.click();
+    await expect(chip23).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('[data-psalm-panel="psalm-23-the-shepherd"]')).toBeVisible();
+    await expect(page.locator('[data-psalm-panel="psalm-91-under-the-shadow"]')).toBeHidden();
+    expect(sounds.some((u) => u.endsWith('/samples/psalm-23-the-shepherd.m4a'))).toBe(true);
+    await expect.poll(() => page.locator('[data-psalm-panel="psalm-23-the-shepherd"] audio').evaluate((a) => a.currentTime)).toBeGreaterThan(0);
+
+    // Clicking Psalm 91 pauses Psalm 23, switches the slim player to Psalm 91, and plays Psalm 91.
+    await chip91.click();
+    await expect(chip91).toHaveAttribute('aria-pressed', 'true');
+    await expect(chip23).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('[data-psalm-panel="psalm-91-under-the-shadow"]')).toBeVisible();
+    await expect(page.locator('[data-psalm-panel="psalm-23-the-shepherd"]')).toBeHidden();
+    expect(sounds.some((u) => u.endsWith('/samples/psalm-91-under-the-shadow.m4a'))).toBe(true);
+    expect(await page.locator('[data-psalm-panel="psalm-23-the-shepherd"] audio').evaluate((a) => a.paused)).toBe(true);
+    await expect.poll(() => page.locator('[data-psalm-panel="psalm-91-under-the-shadow"] audio').evaluate((a) => a.currentTime)).toBeGreaterThan(0);
+
+    // Clicking Psalm 91 again pauses it.
+    await chip91.click();
+    await expect(chip91).toHaveAttribute('aria-pressed', 'false');
+    expect(await page.locator('[data-psalm-panel="psalm-91-under-the-shadow"] audio').evaluate((a) => a.paused)).toBe(true);
+  });
+
+  test('Psalm 91 finishes into its own 14-minutes-left end card, and tapping Psalm 23 switches cleanly back to playing', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page, SAMPLE, '/psalms-for-sleep/');
+
+    const chip23 = page.locator('button[data-psalm-chip="psalm-23-the-shepherd"]');
+    const chip91 = page.locator('button[data-psalm-chip="psalm-91-under-the-shadow"]');
+    const ended91 = page.locator('[data-psalm-panel="psalm-91-under-the-shadow"] [data-sample-ended]');
+
+    await chip91.click();
+    await expect(ended91).toBeVisible({ timeout: 20_000 });
+    await expect(ended91).toContainText('That was two minutes of Psalm 91 — Under the Shadow.');
+    await expect(ended91).toContainText(`The other 14 minutes are in the app with Premium: ${TRIAL_TERMS}`);
+    await expect(page.locator('[data-early-cta]')).toBeHidden();
+
+    const href = new URL(await ended91.locator('a.btn-gold').getAttribute('href'));
+    expect(href.searchParams.get('ct')).toBe('site_guide_psalms_sleep_end');
+    expect(href.searchParams.get('ppid')).toBe('fe89002d-946b-4bc9-b981-d5663935c1bf');
+
+    // Tapping Psalm 23 closes the Psalm 91 end card, restores the early CTA and plays Psalm 23.
+    await chip23.click();
+    await expect(ended91).toBeHidden();
+    await expect(page.locator('[data-psalm-panel="psalm-23-the-shepherd"]')).toBeVisible();
+    await expect(chip23).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('[data-early-cta]')).toBeVisible();
+    await chip23.click();
+    await expect(chip23).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  test('without JavaScript, Psalm 23 and Psalm 91 chips fall back to anchor jump links with no player shown', async ({ browser }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+    const page = await context.newPage();
+    await open(page, SHIPPED, '/psalms-for-sleep/');
+
+    const nav = page.locator('nav[aria-label="On this page"]');
+    for (const n of ['4', '23', '91', '121', '131', '139', '62']) {
+      await expect(nav.locator(`a[href="#psalm-${n}"]`)).toBeVisible();
+    }
+    await expect(nav.locator('button[data-psalm-chip]')).toHaveCount(2);
+    await expect(nav.locator('button[data-psalm-chip]').first()).toBeHidden();
+    await expect(page.locator('[data-sample]').first()).toBeHidden();
+    await context.close();
+  });
 });
 
 test.describe('honest 14-day free trial line beside every App Store button', () => {
-  test('every built English page puts the shared 14-day trial line with the post-trial price next to every in-page App Store button', async ({ page }) => {
+  test('every built English page puts the shared 14-day trial line with the post-trial price next to every resting in-page App Store button', async ({ page }) => {
     expect(englishPages.length).toBeGreaterThan(45);
     expect(TRIAL_NOTE).toMatch(/then £4\.99 a month or £34\.99 a year unless you cancel\.$/);
 
@@ -193,8 +513,9 @@ test.describe('honest 14-day free trial line beside every App Store button', () 
       expect(mainHtml, `${rel} should include the shared trial note`).toContain(TRIAL_NOTE);
     }
 
-    // Rendered DOM structural check on every primary template route: every main App Store button
-    // lives inside a [data-app-cta] block containing a [data-trial-note] with the exact shared wording.
+    // Rendered DOM structural check on every primary template route: every resting main App Store button
+    // (outside [data-sample-ended], which carries its own free/Premium minutes-left copy) lives inside a
+    // [data-app-cta] block containing a [data-trial-note] with the exact shared wording.
     const routes = [
       '/',
       '/bedtime-prayers-for-adults/',
@@ -216,6 +537,7 @@ test.describe('honest 14-day free trial line beside every App Store button', () 
       await open(page, SHIPPED, route);
       const check = await page.evaluate((expected) => {
         const buttons = [...document.querySelectorAll('main a.btn-gold, main a.btn-outline')]
+          .filter((a) => !a.closest('[data-sample-ended]'))
           .filter((a) => (a.getAttribute('href') || '').startsWith('https://apps.apple.com/app/apple-store/id6773492861'));
         return buttons.map((btn) => {
           const box = btn.closest('[data-app-cta]');
@@ -223,7 +545,7 @@ test.describe('honest 14-day free trial line beside every App Store button', () 
           return { href: btn.getAttribute('href'), hasBox: Boolean(box), matches: note === expected };
         });
       }, TRIAL_NOTE);
-      expect(check.length, `${route} expected at least one main App Store button`).toBeGreaterThan(0);
+      expect(check.length, `${route} expected at least one resting main App Store button`).toBeGreaterThan(0);
       for (const item of check) {
         expect(item.hasBox, `${route} ${item.href} missing data-app-cta`).toBe(true);
         expect(item.matches, `${route} ${item.href} missing matching data-trial-note`).toBe(true);
@@ -279,7 +601,7 @@ test.describe('laptop QR codes: built at build time, visible on desktop, hidden 
       await page.setViewportSize({ width: 1280, height: 900 });
       await open(page, SHIPPED, item.route);
 
-      const qrs = page.locator('[data-qr]');
+      const qrs = page.locator('[data-qr]:not([data-sample-ended] [data-qr])');
       const count = await qrs.count();
       expect(count, item.route).toBeGreaterThan(0);
 

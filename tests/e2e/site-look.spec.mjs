@@ -130,8 +130,9 @@ test.describe('download buttons', () => {
           continue;
         }
         const words = textOf(m[2]).trim();
-        // Buttons say one thing; the comparison page's text link names the app as it names the others.
+        // Buttons say one thing; text links are either the comparison page's app name or the Android-only iPhone/iPad fallback.
         if (/class="[^"]*\bbtn-(gold|outline)\b/.test(attrs)) expect(allowed.has(words), `${rel}: "${words}"`).toBe(true);
+        else if (/\bdata-android-ios-link\b/.test(attrs)) expect(words, rel).toBe('Available now on iPhone and iPad');
         else expect(words, rel).toBe('Bible Bedtimes on the App Store');
         expect(new URL(href).searchParams.get('ct'), `${rel} ${href}`).toMatch(/^site_[a-z0-9_]+$/);
       }
@@ -156,12 +157,14 @@ test.describe('one cream card a page', () => {
     });
   }
 
-  test('the psalms page has seven jump links and the app panel right after Psalm 23', () => {
+  test('the psalms page has seven psalm chips (with Psalm 23 and Psalm 91 playable) and the app panel right after Psalm 23', () => {
     const html = read('psalms-for-sleep/index.html');
     const jump = html.match(/<nav aria-label="On this page"[\s\S]*?<\/nav>/)[0];
-    const links = [...jump.matchAll(/href="#(psalm-\d+)"[^>]*>([^<]+)</g)];
-    expect(links.map((m) => m[2])).toEqual(['Psalm 4', 'Psalm 23', 'Psalm 91', 'Psalm 121', 'Psalm 131', 'Psalm 139', 'Psalm 62']);
-    for (const [, id] of links) expect(html).toContain(`id="${id}"`);
+    const anchors = [...jump.matchAll(/href="#(psalm-\d+)"[^>]*>([^<]+)</g)];
+    expect(anchors.map((m) => m[2])).toEqual(['Psalm 4', 'Psalm 23', 'Psalm 91', 'Psalm 121', 'Psalm 131', 'Psalm 139', 'Psalm 62']);
+    const playChips = [...jump.matchAll(/data-psalm-chip="([^"]+)"/g)].map((m) => m[1]);
+    expect(playChips).toEqual(['psalm-23-the-shepherd', 'psalm-91-under-the-shadow']);
+    for (const [, id] of anchors) expect(html).toContain(`id="${id}"`);
     const panel = html.indexOf('<aside class="panel app-panel');
     expect(panel).toBeGreaterThan(html.indexOf('id="psalm-23"'));
     expect(panel).toBeLessThan(html.indexOf('id="psalm-91"'));
