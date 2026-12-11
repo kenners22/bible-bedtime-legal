@@ -96,7 +96,7 @@ const endedBody = free
     hidden
   >
     <div class="sample-ended-head">
-      <p class="font-serif font-semibold text-[20px] sm:text-[22px] leading-snug text-cream" data-sample-ended-title>{endedTitle}</p>
+      <p class="font-serif font-semibold text-[20px] sm:text-[22px] leading-snug text-cream" data-sample-ended-title tabindex="-1">{endedTitle}</p>
       <button
         type="button"
         class="sample-dismiss"
@@ -138,6 +138,7 @@ const endedBody = free
     const time = card.querySelector<HTMLElement>('[data-sample-time]')!;
     const error = card.querySelector<HTMLElement>('[data-sample-error]')!;
     const endedBar = wrap.querySelector<HTMLElement>('[data-sample-ended]');
+    const endedHeading = endedBar?.querySelector<HTMLElement>('[data-sample-ended-title]');
     const dismiss = wrap.querySelector<HTMLButtonElement>('[data-sample-dismiss]');
     const replay = wrap.querySelector<HTMLButtonElement>('[data-sample-replay]');
     const live = wrap.querySelector<HTMLElement>('[data-sample-live]');
@@ -206,10 +207,12 @@ const endedBody = free
     audio.addEventListener('pause', () => show(false));
     audio.addEventListener('timeupdate', tick);
     audio.addEventListener('ended', () => {
+      const hadFocus = card.contains(document.activeElement);
       audio.currentTime = 0;
       reset();
       card.hidden = true;
       if (endedBar) endedBar.hidden = false;
+      if (hadFocus) endedHeading?.focus();
       if (live) live.textContent = `${endedTitle} ${endedCopy}`;
     });
     audio.addEventListener('error', fail);

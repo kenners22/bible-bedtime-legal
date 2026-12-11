@@ -29,6 +29,8 @@ const freeStoriesLead = freeStoryCount === 1
   : `${NUMBER_WORDS[freeStoryCount] ?? String(freeStoryCount)} stories stay free`;
 
 export const PRICE_TEXT = `£${PREMIUM.monthly.GBP} / $${PREMIUM.monthly.USD} a month or £${PREMIUM.yearly.GBP} / $${PREMIUM.yearly.USD} a year`;
+// Plain ASCII hyphen for machine-readable outputs (JSON-LD and /llms.txt).
+export const TRIAL_TEXT_PLAIN = '14-day free trial';
 // Non-breaking hyphen (U+2011) keeps "14-day" on one line on narrow screens.
 export const TRIAL_TEXT = '14\u2011day free trial';
 export const TRIAL_TERMS = `a ${TRIAL_TEXT} for eligible new subscribers, then £${PREMIUM.monthly.GBP} a month or £${PREMIUM.yearly.GBP} a year unless you cancel.`;

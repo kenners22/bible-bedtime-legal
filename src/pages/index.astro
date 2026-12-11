@@ -7,7 +7,7 @@ import Footer from '../components/Footer.astro';
 
 import { APP_STORE_LISTING, appStoreLink } from '../lib/appstore';
 import { guides } from '../data/guides';
-import { SITE, WEBSITE_ID, ORGANIZATION_ID, PREMIUM, PRICE_TEXT, TRIAL_TEXT, TRIAL_NOTE, abs, organization } from '../lib/site';
+import { SITE, WEBSITE_ID, ORGANIZATION_ID, PREMIUM, PRICE_TEXT, TRIAL_TEXT, TRIAL_TEXT_PLAIN, TRIAL_NOTE, abs, organization } from '../lib/site';
 import { stories, isLong, storyArt } from '../lib/stories';
 const title = 'Bible Bedtimes: Christian Sleep App of Calm Bible Stories Read Aloud';
 const description = 'Bible Bedtimes is a Christian sleep app for iPhone and iPad: calm Bible stories read aloud, tonight’s Scripture and a Daily Teaching. Three stories free.';
@@ -149,7 +149,7 @@ const siteJsonLd = {
         ...(['GBP', 'USD'] as const).flatMap((currency) =>
           (['monthly', 'yearly'] as const).map((plan) => ({
             '@type': 'Offer',
-            name: `Premium, ${plan}, with a ${TRIAL_TEXT}`,
+            name: `Premium, ${plan}, with a ${TRIAL_TEXT_PLAIN}`,
             category: 'subscription',
             price: PREMIUM[plan][currency],
             priceCurrency: currency,

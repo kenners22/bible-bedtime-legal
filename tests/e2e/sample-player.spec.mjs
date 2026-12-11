@@ -219,6 +219,8 @@ test.describe('the player, on a test build with a stand-in sample', () => {
     const ended = page.locator('[data-sample-ended]');
     await expect(ended).toBeVisible({ timeout: 15_000 });
     await expect(page.locator('[data-sample]')).toBeHidden();
+    expect(await ended.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+    await expect(ended.locator('[data-sample-ended-title]')).toBeFocused();
     await expect(button).toHaveAttribute('data-state', 'paused');
     await expect(page.locator('[data-sample-time]')).toHaveText('2:00');
     await expect(page.locator('[data-sample-fill]')).toHaveAttribute('style', /width: 0%/);
@@ -255,6 +257,8 @@ test.describe('the player, on a test build with a stand-in sample', () => {
     await button.click();
     await expect(ended).toBeVisible({ timeout: 20_000 });
     await expect(page.locator('[data-sample]')).toBeHidden();
+    expect(await ended.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+    await expect(ended.locator('[data-sample-ended-title]')).toBeFocused();
     await expect(ended).toContainText(`That was two minutes of ${premiumTitle}.`);
     await expect(ended).toContainText(expectedBody);
     await expect(ended).not.toContainText(/free app|No subscription needed/i);

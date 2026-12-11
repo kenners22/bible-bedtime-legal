@@ -38,13 +38,13 @@ const playable = chips
 
 const playableIds = new Set(playable.map((p) => p.storyId));
 const page = campaignPage(campaign);
-const appUrl = appStoreLink(campaign, page);
-const qrUrl = appStoreLink(`${campaign}_qr`, page);
+const appUrl = appStoreLink(`${campaign}_top`, page);
+const qrUrl = appStoreLink(`${campaign}_t_qr`, page);
 const endUrl = appStoreLink(`${campaign}_end`, page);
 ---
 <div class="psalms-hero-action mt-2 sm:mt-6 grid gap-2 sm:gap-5 lg:grid-cols-[minmax(0,540px)_minmax(0,1fr)] lg:gap-8 lg:items-start" data-guide-hero-action data-psalms-hero>
   <div class="min-w-0">
-    <nav aria-label="On this page" class="psalms-chips flex flex-wrap gap-1 sm:gap-2.5">
+    <nav aria-label="Psalms on this page and samples" class="psalms-chips flex flex-wrap gap-1 sm:gap-2.5">
       {chips.map((c) => {
         if (c.storyId && playableIds.has(c.storyId)) {
           const item = playable.find((p) => p.storyId === c.storyId)!;
@@ -55,7 +55,6 @@ const endUrl = appStoreLink(`${campaign}_end`, page);
                 class="pill-link pill-play"
                 data-psalm-chip={c.storyId}
                 data-state="paused"
-                aria-pressed="false"
                 aria-label={`Play ${item.story.title}, two-minute sample`}
                 data-play-label={`Play ${item.story.title}, two-minute sample`}
                 data-pause-label={`Pause ${item.story.title}`}
@@ -123,7 +122,6 @@ const endUrl = appStoreLink(`${campaign}_end`, page);
       const chip = chipById.get(id);
       if (!chip) return;
       chip.dataset.state = playing ? 'playing' : 'paused';
-      chip.setAttribute('aria-pressed', String(playing));
       chip.setAttribute('aria-label', (playing ? chip.dataset.pauseLabel : chip.dataset.playLabel)!);
     };
 
@@ -210,14 +208,5 @@ const endUrl = appStoreLink(`${campaign}_end`, page);
   .pill-play[data-state='paused'] .pill-icon-pause,
   .pill-play[data-state='playing'] .pill-icon-play {
     display: none;
-  }
-</style>
-
-<style is:global>
-  [data-guide-hero-action]:has(.sample-ended:not([hidden])) [data-early-cta] {
-    display: none;
-  }
-  [data-guide-hero-action]:has(.sample-ended:not([hidden])) {
-    grid-template-columns: minmax(0, 1fr);
   }
 </style>

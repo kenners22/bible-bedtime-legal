@@ -216,3 +216,11 @@ html[data-visitor='android'] .store-soon {
 html[data-visitor='android'] .store-android-only {
   display: inline-flex;
 }
+
+/* Hide the resting first-screen guide CTA while the post-sample card is visible. */
+[data-guide-hero-action]:has(.sample-ended:not([hidden])) [data-early-cta] {
+  display: none;
+}
+[data-guide-hero-action]:has(.sample-ended:not([hidden])) {
+  grid-template-columns: minmax(0, 1fr);
+}

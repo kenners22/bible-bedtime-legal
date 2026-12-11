@@ -159,7 +159,7 @@ test.describe('one cream card a page', () => {
 
   test('the psalms page has seven psalm chips (with Psalm 23 and Psalm 91 playable) and the app panel right after Psalm 23', () => {
     const html = read('psalms-for-sleep/index.html');
-    const jump = html.match(/<nav aria-label="On this page"[\s\S]*?<\/nav>/)[0];
+    const jump = html.match(/<nav aria-label="Psalms on this page and samples"[\s\S]*?<\/nav>/)[0];
     const anchors = [...jump.matchAll(/href="#(psalm-\d+)"[^>]*>([^<]+)</g)];
     expect(anchors.map((m) => m[2])).toEqual(['Psalm 4', 'Psalm 23', 'Psalm 91', 'Psalm 121', 'Psalm 131', 'Psalm 139', 'Psalm 62']);
     const playChips = [...jump.matchAll(/data-psalm-chip="([^"]+)"/g)].map((m) => m[1]);

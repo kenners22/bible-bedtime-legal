@@ -22,8 +22,8 @@ const { storyId, campaign, pitch } = Astro.props;
 const story = stories.find((s) => s.id === storyId);
 const sample = sampleFor(storyId);
 const page = campaignPage(campaign);
-const appUrl = appStoreLink(campaign, page);
-const qrUrl = appStoreLink(`${campaign}_qr`, page);
+const appUrl = appStoreLink(`${campaign}_top`, page);
+const qrUrl = appStoreLink(`${campaign}_t_qr`, page);
 const endUrl = appStoreLink(`${campaign}_end`, page);
 ---
 <div class="guide-hero-action mt-3 sm:mt-6 grid gap-3 sm:gap-5 lg:grid-cols-[minmax(0,520px)_minmax(0,1fr)] lg:gap-8 lg:items-start" data-guide-hero-action>
@@ -50,12 +50,3 @@ const endUrl = appStoreLink(`${campaign}_end`, page);
     <QrCode url={qrUrl} compact caption="Scan on iPhone" class="shrink-0" />
   </div>
 </div>
-
-<style is:global>
-  [data-guide-hero-action]:has(.sample-ended:not([hidden])) [data-early-cta] {
-    display: none;
-  }
-  [data-guide-hero-action]:has(.sample-ended:not([hidden])) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-</style>

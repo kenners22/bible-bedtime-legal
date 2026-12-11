@@ -75,6 +75,8 @@ const landingPages = [
     free: false,
     totalMinutes: 17,
     ct: 'site_guide_prayers',
+    topCt: 'site_guide_prayers_top',
+    topQrCt: 'site_guide_prayers_t_qr',
     ppid: '1d9bac35-aca3-441c-9731-674d291d9b08',
     storeScope: '[data-early-cta]',
     trialScope: '[data-early-cta]',
@@ -92,6 +94,8 @@ const landingPages = [
     free: true,
     totalMinutes: 18,
     ct: 'site_guide_sleep_stories',
+    topCt: 'site_guide_sleep_stories_top',
+    topQrCt: 'site_guide_sleep_stories_t_qr',
     ppid: '1d9bac35-aca3-441c-9731-674d291d9b08',
     storeScope: '[data-early-cta]',
     trialScope: '[data-early-cta]',
@@ -109,6 +113,8 @@ const landingPages = [
     free: false,
     totalMinutes: 17,
     ct: 'site_guide_verses_sleep',
+    topCt: 'site_guide_verses_sleep_top',
+    topQrCt: 'site_guide_verses_sleep_t_qr',
     ppid: 'cd4c6bd7-c68c-4dcf-9ae9-35d0a3556df6',
     storeScope: '[data-early-cta]',
     trialScope: '[data-early-cta]',
@@ -127,6 +133,8 @@ const landingPages = [
     free: false,
     totalMinutes: 17,
     ct: 'site_guide_psalms_sleep',
+    topCt: 'site_guide_psalms_sleep_top',
+    topQrCt: 'site_guide_psalms_sleep_t_qr',
     ppid: 'fe89002d-946b-4bc9-b981-d5663935c1bf',
     storeScope: '[data-early-cta]',
     trialScope: '[data-early-cta]',
@@ -144,6 +152,8 @@ const landingPages = [
     free: true,
     totalMinutes: 18,
     ct: 'site_home_hero',
+    topCt: 'site_home_hero',
+    topQrCt: 'site_home_hero_qr',
     ppid: null,
     storeScope: '[data-hero-early-btns]',
     trialScope: '[data-hero-early-foot]',
@@ -193,9 +203,18 @@ test.describe('all five landing pages: first screen on iPhone, Android and deskt
 
       const href = new URL(await storeBtn.getAttribute('href'));
       expect(href.searchParams.get('pt')).toBe('128800181');
-      expect(href.searchParams.get('ct')).toBe(item.ct);
+      expect(href.searchParams.get('ct')).toBe(item.topCt);
+      expect(href.searchParams.get('ct').length).toBeLessThanOrEqual(30);
       expect(href.searchParams.get('ppid')).toBe(item.ppid);
       expect(href.searchParams.get('mt')).toBe('8');
+
+      if (item.isGuide) {
+        // Bottom/inline app panel keeps the historical campaign token, separate from the first-screen _top token.
+        const panelHref = new URL(await page.locator('aside.app-panel a.btn-gold').getAttribute('href'));
+        expect(panelHref.searchParams.get('ct')).toBe(item.ct);
+        expect(panelHref.searchParams.get('ct')).not.toBe(item.topCt);
+        expect(panelHref.searchParams.get('ppid')).toBe(item.ppid);
+      }
 
       // Pressing play fetches the shipped sample and plays; pressing again pauses.
       const playButton = player.locator('button.sample-play');
@@ -244,7 +263,8 @@ test.describe('all five landing pages: first screen on iPhone, Android and deskt
 
       const href = new URL(await iosLink.getAttribute('href'));
       expect(href.searchParams.get('pt')).toBe('128800181');
-      expect(href.searchParams.get('ct')).toBe(item.ct);
+      expect(href.searchParams.get('ct')).toBe(item.topCt);
+      expect(href.searchParams.get('ct').length).toBeLessThanOrEqual(30);
       expect(href.searchParams.get('ppid')).toBe(item.ppid);
       expect(href.searchParams.get('mt')).toBe('8');
 
@@ -319,8 +339,13 @@ test.describe('finished end-of-sample card on guides and home', () => {
         : `The other ${item.totalMinutes - 2} minutes are in the app with Premium: ${TRIAL_TERMS}`;
 
       await expect(endedCard).toBeVisible({ timeout: 30_000 });
-      // Replaces the resting player card and hides the early CTA so buttons never repeat.
+      // Replaces the resting player card and keeps keyboard focus inside the ended card (never drops to body).
       await expect(player).toBeHidden();
+      expect(
+        await endedCard.evaluate((el) => el.contains(document.activeElement)),
+        `${item.route} keeps focus inside [data-sample-ended]`,
+      ).toBe(true);
+      await expect(endedCard.locator('[data-sample-ended-title]')).toBeFocused();
       if (item.isGuide) {
         await expect(page.locator('[data-early-cta]')).toBeHidden();
       } else {
@@ -388,11 +413,14 @@ test.describe('finished end-of-sample card on guides and home', () => {
     await playButton.click();
     await expect(endedCard).toBeVisible({ timeout: 20_000 });
     await expect(earlyCta).toBeHidden();
+    expect(await endedCard.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+    await expect(endedCard.locator('[data-sample-ended-title]')).toBeFocused();
 
     const endQr = endedCard.locator('[data-qr]');
     await expect(endQr).toBeVisible();
     const qrUrl = new URL(await endQr.getAttribute('data-qr-link'));
-    expect(qrUrl.searchParams.get('ct')).toBe('site_guide_prayers_qr');
+    expect(qrUrl.searchParams.get('ct')).toBe('site_guide_prayers_t_qr');
+    expect(qrUrl.searchParams.get('ct').length).toBeLessThanOrEqual(30);
     expect(qrUrl.searchParams.get('ppid')).toBe('1d9bac35-aca3-441c-9731-674d291d9b08');
     await expect(endedCard.locator('[data-android-soon]')).toBeVisible();
 
@@ -415,8 +443,9 @@ test.describe('Psalms guide playable chips', () => {
     await page.waitForTimeout(300);
     expect(sounds).toEqual([]);
 
-    // Five anchor jump links stay as links; Psalm 23 and Psalm 91 are play chip buttons.
-    const nav = page.locator('nav[aria-label="On this page"]');
+    // Five anchor jump links stay as links; Psalm 23 and Psalm 91 are play chip buttons
+    // that report state through their Play/Pause label alone (never aria-pressed too).
+    const nav = page.locator('nav[aria-label="Psalms on this page and samples"]');
     for (const n of ['4', '121', '131', '139', '62']) {
       await expect(nav.locator(`a[href="#psalm-${n}"]`)).toBeVisible();
     }
@@ -424,12 +453,18 @@ test.describe('Psalms guide playable chips', () => {
     const chip91 = nav.locator('button[data-psalm-chip="psalm-91-under-the-shadow"]');
     await expect(chip23).toBeVisible();
     await expect(chip91).toBeVisible();
-    await expect(chip23).toHaveAttribute('aria-pressed', 'false');
-    await expect(chip91).toHaveAttribute('aria-pressed', 'false');
+    await expect(chip23).not.toHaveAttribute('aria-pressed');
+    await expect(chip91).not.toHaveAttribute('aria-pressed');
+    await expect(chip23).toHaveAttribute('data-state', 'paused');
+    await expect(chip91).toHaveAttribute('data-state', 'paused');
+    await expect(chip23).toHaveAttribute('aria-label', 'Play Psalm 23 — The Shepherd, two-minute sample');
+    await expect(chip91).toHaveAttribute('aria-label', 'Play Psalm 91 — Under the Shadow, two-minute sample');
 
     // Clicking Psalm 23 plays Psalm 23 in the slim player.
     await chip23.click();
-    await expect(chip23).toHaveAttribute('aria-pressed', 'true');
+    await expect(chip23).not.toHaveAttribute('aria-pressed');
+    await expect(chip23).toHaveAttribute('data-state', 'playing');
+    await expect(chip23).toHaveAttribute('aria-label', 'Pause Psalm 23 — The Shepherd');
     await expect(page.locator('[data-psalm-panel="psalm-23-the-shepherd"]')).toBeVisible();
     await expect(page.locator('[data-psalm-panel="psalm-91-under-the-shadow"]')).toBeHidden();
     expect(sounds.some((u) => u.endsWith('/samples/psalm-23-the-shepherd.m4a'))).toBe(true);
@@ -437,8 +472,10 @@ test.describe('Psalms guide playable chips', () => {
 
     // Clicking Psalm 91 pauses Psalm 23, switches the slim player to Psalm 91, and plays Psalm 91.
     await chip91.click();
-    await expect(chip91).toHaveAttribute('aria-pressed', 'true');
-    await expect(chip23).toHaveAttribute('aria-pressed', 'false');
+    await expect(chip91).toHaveAttribute('data-state', 'playing');
+    await expect(chip91).toHaveAttribute('aria-label', 'Pause Psalm 91 — Under the Shadow');
+    await expect(chip23).toHaveAttribute('data-state', 'paused');
+    await expect(chip23).toHaveAttribute('aria-label', 'Play Psalm 23 — The Shepherd, two-minute sample');
     await expect(page.locator('[data-psalm-panel="psalm-91-under-the-shadow"]')).toBeVisible();
     await expect(page.locator('[data-psalm-panel="psalm-23-the-shepherd"]')).toBeHidden();
     expect(sounds.some((u) => u.endsWith('/samples/psalm-91-under-the-shadow.m4a'))).toBe(true);
@@ -447,7 +484,8 @@ test.describe('Psalms guide playable chips', () => {
 
     // Clicking Psalm 91 again pauses it.
     await chip91.click();
-    await expect(chip91).toHaveAttribute('aria-pressed', 'false');
+    await expect(chip91).toHaveAttribute('data-state', 'paused');
+    await expect(chip91).toHaveAttribute('aria-label', 'Play Psalm 91 — Under the Shadow, two-minute sample');
     expect(await page.locator('[data-psalm-panel="psalm-91-under-the-shadow"] audio').evaluate((a) => a.paused)).toBe(true);
   });
 
@@ -461,6 +499,7 @@ test.describe('Psalms guide playable chips', () => {
 
     await chip91.click();
     await expect(ended91).toBeVisible({ timeout: 20_000 });
+    await expect(chip91).toBeFocused();
     await expect(ended91).toContainText('That was two minutes of Psalm 91 — Under the Shadow.');
     await expect(ended91).toContainText(`The other 14 minutes are in the app with Premium: ${TRIAL_TERMS}`);
     await expect(page.locator('[data-early-cta]')).toBeHidden();
@@ -473,10 +512,12 @@ test.describe('Psalms guide playable chips', () => {
     await chip23.click();
     await expect(ended91).toBeHidden();
     await expect(page.locator('[data-psalm-panel="psalm-23-the-shepherd"]')).toBeVisible();
-    await expect(chip23).toHaveAttribute('aria-pressed', 'true');
+    await expect(chip23).toHaveAttribute('data-state', 'playing');
+    await expect(chip23).toHaveAttribute('aria-label', 'Pause Psalm 23 — The Shepherd');
     await expect(page.locator('[data-early-cta]')).toBeVisible();
     await chip23.click();
-    await expect(chip23).toHaveAttribute('aria-pressed', 'false');
+    await expect(chip23).toHaveAttribute('data-state', 'paused');
+    await expect(chip23).toHaveAttribute('aria-label', 'Play Psalm 23 — The Shepherd, two-minute sample');
   });
 
   test('without JavaScript, Psalm 23 and Psalm 91 chips fall back to anchor jump links with no player shown', async ({ browser }) => {
@@ -484,7 +525,7 @@ test.describe('Psalms guide playable chips', () => {
     const page = await context.newPage();
     await open(page, SHIPPED, '/psalms-for-sleep/');
 
-    const nav = page.locator('nav[aria-label="On this page"]');
+    const nav = page.locator('nav[aria-label="Psalms on this page and samples"]');
     for (const n of ['4', '23', '91', '121', '131', '139', '62']) {
       await expect(nav.locator(`a[href="#psalm-${n}"]`)).toBeVisible();
     }
@@ -605,6 +646,7 @@ test.describe('laptop QR codes: built at build time, visible on desktop, hidden 
       const count = await qrs.count();
       expect(count, item.route).toBeGreaterThan(0);
 
+      const qrCts = [];
       for (let i = 0; i < count; i++) {
         const qr = qrs.nth(i);
         await expect(qr).toBeVisible();
@@ -618,21 +660,27 @@ test.describe('laptop QR codes: built at build time, visible on desktop, hidden 
 
         const qrLink = await qr.getAttribute('data-qr-link');
         const url = new URL(qrLink);
+        const isEarly = await qr.evaluate((el) => Boolean(el.closest('[data-early-cta]')));
+        const expectedQrCt = isEarly ? `${item.expectedCt}_t_qr` : `${item.expectedCt}_qr`;
         expect(url.searchParams.get('pt')).toBe('128800181');
-        expect(url.searchParams.get('ct')).toBe(`${item.expectedCt}_qr`);
+        expect(url.searchParams.get('ct')).toBe(expectedQrCt);
         expect(url.searchParams.get('ct').length).toBeLessThanOrEqual(30);
         expect(url.searchParams.get('ppid')).toBe(item.expectedPpid);
         expect(url.searchParams.get('mt')).toBe('8');
+        qrCts.push(url.searchParams.get('ct'));
 
-        // Shares the adjacent button's store link and product page, with its own _qr campaign token.
+        // Shares the adjacent button's store link and product page, with its own QR campaign token.
         const siblingHref = await qr.evaluate((el) => el.closest('[data-app-cta]')?.querySelector('a.btn-gold')?.getAttribute('href'));
         const siblingUrl = new URL(siblingHref);
         expect(url.origin + url.pathname).toBe(siblingUrl.origin + siblingUrl.pathname);
         expect(url.searchParams.get('pt')).toBe(siblingUrl.searchParams.get('pt'));
         expect(url.searchParams.get('ppid')).toBe(siblingUrl.searchParams.get('ppid'));
         expect(url.searchParams.get('mt')).toBe(siblingUrl.searchParams.get('mt'));
-        expect(url.searchParams.get('ct')).toBe(`${siblingUrl.searchParams.get('ct')}_qr`);
+        const expectedSiblingCt = isEarly ? `${item.expectedCt}_top` : item.expectedCt;
+        expect(siblingUrl.searchParams.get('ct')).toBe(expectedSiblingCt);
       }
+      // Every resting QR on the page carries a distinct campaign token.
+      expect(new Set(qrCts).size, `${item.route} QR tokens ${qrCts}`).toBe(qrCts.length);
       expect(externalImages).toEqual([]);
 
       await page.setViewportSize({ width: 390, height: 844 });
