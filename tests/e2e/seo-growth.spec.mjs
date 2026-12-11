@@ -17,8 +17,6 @@ const jsonLd = (html) =>
     const data = JSON.parse(m[1]);
     return data['@graph'] ?? [data];
   });
-const appStoreCts = (html) =>
-  [...html.matchAll(/href="(https:\/\/apps\.apple\.com\/[^"]+)"/g)].map((m) => new URL(m[1].replaceAll('&amp;', '&')).searchParams.get('ct'));
 
 function listHtml(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
@@ -61,13 +59,22 @@ test.describe('story pages', () => {
       expect(links, rel).not.toContain(`/stories/${story.id}/`);
       for (const href of links) expect(fs.existsSync(path.join(dist, href, 'index.html')), href).toBe(true);
 
-      // A per-story App Store campaign token.
-      const storyCts = [...new Set(appStoreCts(html).filter((ct) => ct !== 'site_header'))];
-      expect(storyCts, rel).toHaveLength(1);
-      expect(storyCts[0], rel).toMatch(/^site_st_[a-z0-9_]+$/);
-      expect(storyCts[0].length, rel).toBeLessThanOrEqual(30);
-      expect(cts.has(storyCts[0]), `${rel} duplicate ct ${storyCts[0]}`).toBe(false);
-      cts.add(storyCts[0]);
+      // Per-story App Store campaign tokens: main button + post-sample _end bar, sharing any ppid.
+      const storyLinks = [...html.matchAll(/href="(https:\/\/apps\.apple\.com\/[^"]+)"/g)]
+        .map((m) => new URL(m[1].replaceAll('&amp;', '&')))
+        .filter((u) => u.searchParams.get('ct') !== 'site_header');
+      const storyCts = [...new Set(storyLinks.map((u) => u.searchParams.get('ct')))];
+      expect(storyCts, rel).toHaveLength(2);
+      const [baseCt, endCt] = storyCts;
+      expect(baseCt, rel).toMatch(/^site_st_[a-z0-9_]+$/);
+      expect(endCt, rel).toBe(`${baseCt}_end`);
+      for (const ct of storyCts) {
+        expect(ct.length, `${rel} ${ct}`).toBeLessThanOrEqual(30);
+        expect(cts.has(ct), `${rel} duplicate ct ${ct}`).toBe(false);
+        cts.add(ct);
+      }
+      const ppids = [...new Set(storyLinks.map((u) => u.searchParams.get('ppid')))];
+      expect(ppids, `${rel} ppid mismatch between button and post-sample bar`).toHaveLength(1);
       expect(html, rel).toContain('>Listen in the app</a>');
 
       // Structured data: the audio story and its breadcrumb.
@@ -225,7 +232,7 @@ test.describe('name, comparison and family pages', () => {
     const text = decode(html.replace(/<script.*?<\/script>/gs, '').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ');
     expect(decode(html.match(/<title>([^<]+)<\/title>/)[1])).toMatch(/^Bible Bedtimes: Christian Sleep App/);
     expect(text).toContain('Bible Bedtimes is a Christian sleep app');
-    expect(text).toContain('£4.99 / $4.99 a month or £34.99 / $34.99 a year, each with a 2-week free trial');
+    expect(text).toContain('£4.99 / $4.99 a month or £34.99 / $34.99 a year, each with a 14\u2011day free trial');
     expect(text).toContain('All night (up to 10 hours)');
     expect(text).toContain('Bible Bedtimes is a different app from ‘Bedtime Bible’');
     expect(read('about/index.html')).toContain('Bible Bedtimes is a different app from ‘Bedtime Bible’.');

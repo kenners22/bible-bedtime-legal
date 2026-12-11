@@ -15,6 +15,8 @@ interface Props {
   eyebrow: string;
   heading: string;
   intro: string;
+  /** Optional continuation of the lead shown from sm (640px) up, keeping phone heroes inside the first screen. */
+  introDesktopRest?: string;
   crumb: string;
   campaign: string;
   faqs: Faq[];
@@ -22,6 +24,8 @@ interface Props {
   datePublished?: string;
   ctaHeading?: string;
   ctaText?: string;
+  ctaImage?: string;
+  ctaImageAlt?: string;
   /** Links to jump to a part of the page, shown as pills under the intro. */
   jump?: { label: string; href: string }[];
   /** The page places its own app panel, so the layout leaves its one out. */
@@ -30,7 +34,8 @@ interface Props {
   wide?: boolean;
 }
 
-const { title, description, eyebrow, heading, intro, crumb, campaign, faqs, datePublished = '2026-09-18', ctaHeading, ctaText, jump = [], ctaInline = false, wide = false } = Astro.props;
+const { title, description, eyebrow, heading, intro, introDesktopRest, crumb, campaign, faqs, datePublished = '2026-09-18', ctaHeading, ctaText, ctaImage, ctaImageAlt, jump = [], ctaInline = false, wide = false } = Astro.props;
+const hasHero = Astro.slots.has('hero');
 const url = new URL(Astro.url.pathname, Astro.site).href;
 const related = guides.filter((g) => g.href !== Astro.url.pathname);
 // The page's last change from git, as in the sitemap; the publish date without
@@ -66,7 +71,7 @@ const jsonLd = [
   },
 ];
 ---
-<BaseLayout title={title} description={description}>
+<BaseLayout title={title} description={description} detectAndroid={hasHero}>
   <Fragment slot="head">
     {jsonLd.map((data) => <script type="application/ld+json" set:html={JSON.stringify(data)} />)}
   </Fragment>
@@ -75,16 +80,21 @@ const jsonLd = [
     <section class="band">
       <img src="/assets/app/hero-shepherd-dusk-900.webp" alt="" width="720" height="405" class="band-art band-art-blur" />
       <div aria-hidden="true" class="band-wash"></div>
-      <div class="wrap pt-[30px] pb-10 sm:pt-14 sm:pb-16">
-        <div class="measure">
-          <nav aria-label="Breadcrumb" class="crumbs">
-            <a href="/">Home</a>
-            <span aria-hidden="true" class="mx-2.5">/</span>
-            <span aria-current="page">{crumb}</span>
-          </nav>
-          <p class="eyebrow mt-4 sm:mt-6">{eyebrow}</p>
-          <h1 class="h1-page mt-4">{heading}</h1>
-          <p class="lead mt-4 sm:mt-[22px] max-w-[34em]">{intro}</p>
+      <div class:list={['wrap', hasHero ? 'pt-4 pb-7 sm:pt-11 sm:pb-14' : 'pt-[30px] pb-10 sm:pt-14 sm:pb-16']}>
+        <div class:list={[!hasHero && 'measure']}>
+          <div class:list={[hasHero && 'measure']}>
+            <nav aria-label="Breadcrumb" class:list={['crumbs', hasHero && 'hidden sm:block']}>
+              <a href="/">Home</a>
+              <span aria-hidden="true" class="mx-2.5">/</span>
+              <span aria-current="page">{crumb}</span>
+            </nav>
+            <p class:list={['eyebrow', hasHero ? 'sm:mt-4' : 'mt-4 sm:mt-6']}>{eyebrow}</p>
+            <h1 class:list={['h1-page', hasHero ? 'mt-2 sm:mt-3.5' : 'mt-4']}>{heading}</h1>
+            <p class:list={['lead max-w-[34em]', hasHero ? 'mt-2 sm:mt-4' : 'mt-4 sm:mt-[22px]']}>
+              {intro}{introDesktopRest && <span class="hidden sm:inline">{' '}{introDesktopRest}</span>}
+            </p>
+          </div>
+          <slot name="hero" />
           {jump.length > 0 && (
             <nav aria-label="On this page" class="mt-6 sm:mt-[30px] flex flex-wrap gap-2 sm:gap-2.5">
               {jump.map((j) => <a href={j.href} class="pill-link">{j.label}</a>)}
@@ -98,7 +108,7 @@ const jsonLd = [
       <article class:list={['guide', !wide && 'measure']}>
         <slot />
 
-        {!ctaInline && <div class="measure"><AppCta campaign={campaign} heading={ctaHeading} text={ctaText} /></div>}
+        {!ctaInline && <div class="measure"><AppCta campaign={campaign} heading={ctaHeading} text={ctaText} image={ctaImage} imageAlt={ctaImageAlt} /></div>}
 
         <section aria-labelledby="faq-heading" class="measure">
           <h2 id="faq-heading">Questions</h2>

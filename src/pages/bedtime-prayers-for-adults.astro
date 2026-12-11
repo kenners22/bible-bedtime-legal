@@ -1,5 +1,6 @@
 ---
 import GuideLayout from '../layouts/GuideLayout.astro';
+import GuideHeroAction from '../components/GuideHeroAction.astro';
 import Verse from '../components/Verse.astro';
 
 const prayers = [
@@ -84,15 +85,20 @@ const faqs = [
 ];
 ---
 <GuideLayout
-  title="Bedtime Prayers for Adults — 6 Short Prayers Before Sleep | Bible Bedtime"
+  title="Bedtime Prayers for Adults — 6 Short Prayers Before Sleep | Bible Bedtimes"
   description="Six short bedtime prayers for adults: for peace, an anxious mind, protection through the night, thanks, sleepless nights and loved ones, rooted in Scripture."
   eyebrow="Prayer for bedtime"
   heading="Bedtime prayers for adults"
   intro="Six short prayers for the end of the day, each rooted in a line of Scripture. Pray one as it is, or use it as a starting point for your own words."
   crumb="Bedtime prayers for adults"
   campaign="site_guide_prayers"
+  ctaHeading="End the day with Scripture and prayer"
+  ctaText="Listen to calm Bible stories and Psalms with your eyes closed, and read tonight’s King James passage, Daily Teaching, and with Premium the bedtime prayer and closing blessing in the app."
+  ctaImage="/assets/app/app-daily-scripture-20261204.webp"
+  ctaImageAlt="Bible Bedtimes Daily Scripture screen with tonight’s King James passage and teaching"
   faqs={faqs}
 >
+  <GuideHeroAction slot="hero" storyId="psalm-23-the-shepherd" campaign="site_guide_prayers" />
   <p>Evening prayer has a long history among Christians: David spoke of lifting his hands in prayer “as the evening sacrifice”. It does not have to be long. A few honest sentences, said slowly, are often the best way to hand the day back to God and let sleep come.</p>
   <Verse ref="Psalms 141:2" />
 

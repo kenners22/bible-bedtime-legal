@@ -4,7 +4,7 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 
 import { appStoreLink } from '../lib/appstore';
-import { PRICE_TEXT, TRIAL_TEXT } from '../lib/site';
+import { PRICE_TEXT, TRIAL_TEXT, TRIAL_NOTE } from '../lib/site';
 const appStore = appStoreLink('site_download_top');
 const appStoreBottom = appStoreLink('site_download_bottom');
 // The scan code holds this link (scripts/download-qr.sh makes the SVG).
@@ -22,11 +22,14 @@ const qrLink = appStoreLink('site_download_qr');
           <p class="eyebrow">Bible Bedtimes for iPhone and iPad</p>
           <h1 class="h1-page mt-4 sm:mt-5 max-w-[700px]">A quieter way to end the day.</h1>
           <p class="lead mt-4 sm:mt-[22px] max-w-[34em]">Peaceful Bible stories, tonight’s Scripture passage and a thoughtful daily teaching—all together in the app.</p>
-          <div class="mt-[26px] sm:mt-8 flex flex-col sm:flex-row sm:flex-wrap gap-3 sm:gap-[14px]">
-            <a class="btn-gold" href={appStore}>Download on the App Store</a>
-            <a class="btn-outline" href="/bible-stories/">Explore the stories</a>
+          <div class="mt-[26px] sm:mt-8" data-app-cta>
+            <div class="flex flex-col sm:flex-row sm:flex-wrap gap-3 sm:gap-[14px]">
+              <a class="btn-gold" href={appStore}>Download on the App Store</a>
+              <a class="btn-outline" href="/bible-stories/">Explore the stories</a>
+            </div>
+            <p class="mt-4 small text-cream/[0.82]" data-trial-note>{TRIAL_NOTE}</p>
+            <p class="mt-1.5 small text-cream/75">Free to download. Tonight’s King James passage and Daily Teaching are free too.</p>
           </div>
-          <p class="mt-4 small text-cream/[0.82]">Free to download. Three complete stories and tonight’s passage and teaching are free. Optional Premium subscription for more.</p>
           <div class="scan-card panel mt-8 hidden lg:flex max-w-[440px] items-center gap-[18px] py-3.5 pl-3.5 pr-5">
             <img src="/assets/download-qr-20261127.svg" alt="Scan code for Bible Bedtimes on the App Store" width="92" height="92" class="h-[92px] w-[92px] shrink-0 rounded-[14px] bg-parchment" data-link={qrLink} />
             <p class="small text-cream/[0.82]">On a laptop? Scan this with your iPhone’s camera.</p>
@@ -34,8 +37,8 @@ const qrLink = appStoreLink('site_download_qr');
         </div>
         <div class="flex justify-center">
           <img
-            src="/assets/app/app-tonight-20261127.webp"
-            alt="Bible Bedtimes Tonight screen with tonight’s Scripture card and a free Genesis video"
+            src="/assets/app/app-tonight-20261204.webp"
+            alt="Bible Bedtimes Tonight screen with tonight’s Scripture card and Genesis — Creation and Eden"
             width="460"
             height="976"
             class="block w-[250px] sm:w-[300px] h-auto drop-shadow-[0_8px_24px_rgba(0,0,0,0.4)]"
@@ -65,7 +68,10 @@ const qrLink = appStoreLink('site_download_qr');
       <div class="wrap pt-11 pb-14 md:pt-16 md:pb-[88px] text-center">
         <h2 class="h2-page">Ready for tonight?</h2>
         <p class="mt-3.5 mb-[30px] mx-auto max-w-[38em] lead">Download Bible Bedtimes on iPhone or iPad. Apple shows any eligible Premium offer and renewal terms before you subscribe.</p>
-        <a class="btn-gold w-full sm:w-auto" href={appStoreBottom}>Download on the App Store</a>
+        <div data-app-cta>
+          <a class="btn-gold w-full sm:w-auto" href={appStoreBottom}>Download on the App Store</a>
+          <p class="mt-3.5 mx-auto max-w-[38em] small text-cream/[0.82]" data-trial-note>{TRIAL_NOTE}</p>
+        </div>
       </div>
     </section>
   </main>

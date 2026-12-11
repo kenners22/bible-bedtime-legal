@@ -13,9 +13,11 @@ interface Props {
   noindex?: boolean;
   /** Leave out the canonical link (the 404 page has no address of its own). */
   noCanonical?: boolean;
+  /** Mark Android phones on <html> before first paint so the pre-launch notice renders without flicker. */
+  detectAndroid?: boolean;
 }
 
-const { title, description, canonical, lang = 'en', appBanner = lang.startsWith('en'), appArgument, noindex = false, noCanonical = false } = Astro.props;
+const { title, description, canonical, lang = 'en', appBanner = lang.startsWith('en'), appArgument, noindex = false, noCanonical = false, detectAndroid = false } = Astro.props;
 // Cloudflare Web Analytics: cookieless page-view counts. The token is a public beacon token.
 const cloudflareBeacon = `<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "81671c4a884c49d387b2ed2f8950cbcf"}'></script><!-- End Cloudflare Web Analytics -->`;
 const canonicalUrl = canonical ?? new URL(Astro.url.pathname, Astro.site).href;
@@ -26,6 +28,7 @@ const canonicalUrl = canonical ?? new URL(Astro.url.pathname, Astro.site).href;
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#071426" />
+    {detectAndroid && <script is:inline>if (/Android/i.test(navigator.userAgent)) document.documentElement.dataset.visitor = 'android';</script>}
     <title>{title}</title>
     <meta name="description" content={description} />
     {!noCanonical && <link rel="canonical" href={canonicalUrl} />}

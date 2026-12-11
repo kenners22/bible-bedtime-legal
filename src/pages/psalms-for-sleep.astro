@@ -1,10 +1,8 @@
 ---
 import GuideLayout from '../layouts/GuideLayout.astro';
+import PsalmsHeroAction from '../components/PsalmsHeroAction.astro';
 import Verse from '../components/Verse.astro';
 import AppCta from '../components/AppCta.astro';
-
-const psalms = ['4', '23', '91', '121', '131', '139', '62'];
-const jump = psalms.map((n) => ({ label: `Psalm ${n}`, href: `#psalm-${n}` }));
 
 const faqs = [
   {
@@ -30,13 +28,14 @@ const faqs = [
   description="Psalms to read before bed: seven night time psalms in the KJV, Psalm 4, 23, 91, 121, 131, 139 and 62, with a note on each and how to pray it."
   eyebrow="Scripture for bedtime"
   heading="Psalms for sleep: seven evening psalms"
-  intro="The Psalms were written to be prayed, and several of them were written for the night. Here are seven to read slowly before bed, in the King James Version, with a short note on each."
+  intro="The Psalms were written to be prayed, and several of them were written for the night."
+  introDesktopRest="Here are seven to read slowly before bed, in the King James Version, with a short note on each."
   crumb="Psalms for sleep"
   campaign="site_guide_psalms_sleep"
   faqs={faqs}
-  jump={jump}
   ctaInline
 >
+  <PsalmsHeroAction slot="hero" campaign="site_guide_psalms_sleep" />
   <p>You do not need to read all seven. Pick the one that fits your evening, read it once to understand it and a second time to pray it. If a single line stays with you, that is enough to carry into sleep.</p>
 
   <h2 id="psalm-4">1. Psalm 4 — the evening psalm</h2>

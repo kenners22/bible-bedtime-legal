@@ -38,12 +38,13 @@ const requiredAssets = [
   '/assets/favicon-20261127.png',
   '/assets/apple-touch-icon-20261127.png',
   '/assets/download-qr-20261127.svg',
-  '/assets/app/app-tonight-20261127.webp',
-  '/assets/app/app-daily-teaching-20261127.webp',
-  '/assets/app/app-stories-20261127.webp',
-  '/assets/app/app-genesis-20261127.webp',
-  '/assets/app/app-now-playing-20261127.webp',
-  '/assets/app/app-offline-audio-20261127.webp',
+  '/assets/app/app-tonight-20261204.webp',
+  '/assets/app/app-now-playing-20261204.webp',
+  '/assets/app/app-stories-20261204.webp',
+  '/assets/app/app-genesis-20261204.webp',
+  '/assets/app/app-daily-scripture-20261204.webp',
+  '/assets/app/app-sleep-timer-20261204.webp',
+  '/assets/app/app-saved-downloads-20261204.webp',
 ];
 
 const fontPages = [
@@ -299,9 +300,9 @@ test.describe('static output contract', () => {
     expect(download).toContain(listing);
     expect(download).toContain('Three complete stories');
     expect(download).not.toMatch(/Android|5-star/i);
-    // The one mention of a trial is the site's own price line, as on the home page.
-    expect(download.match(/free trial/gi)).toHaveLength(1);
-    expect(download).toContain('£4.99 / $4.99 a month or £34.99 / $34.99 a year, each with a 2-week free trial. Apple shows your local price before you subscribe.');
+    // Both App Store buttons carry the shared trial line, and Premium repeats the 14-day free trial.
+    expect(download.match(/14\u2011day free trial/gi)).toHaveLength(3);
+    expect(download).toContain('£4.99 / $4.99 a month or £34.99 / $34.99 a year, each with a 14\u2011day free trial. Apple shows your local price before you subscribe.');
     expect(download).not.toContain('mzstatic.com');
     expect(legacy).toContain('Open TikTok');
     expect(spanishPrivacy).toContain('Empieza gratis');
@@ -329,7 +330,22 @@ test.describe('static output contract', () => {
         campaigns.add(ct);
       }
     }
-    for (const ct of ['site_header', 'site_home_hero', 'site_home_final', 'site_download_top', 'site_guide_sleep_stories', 'site_guide_verses_sleep', 'site_guide_psalms_sleep', 'site_guide_prayers', 'site_compare', 'site_kids']) {
+    for (const ct of [
+      'site_header',
+      'site_home_hero',
+      'site_home_final',
+      'site_download_top',
+      'site_guide_sleep_stories',
+      'site_guide_sleep_stories_top',
+      'site_guide_verses_sleep',
+      'site_guide_verses_sleep_top',
+      'site_guide_psalms_sleep',
+      'site_guide_psalms_sleep_top',
+      'site_guide_prayers',
+      'site_guide_prayers_top',
+      'site_compare',
+      'site_kids',
+    ]) {
       expect(campaigns.has(ct), ct).toBe(true);
     }
   });
@@ -357,7 +373,11 @@ test.describe('static output contract', () => {
     expect(verses).toContain('I will both lay me down in peace, and sleep: for thou, LORD, only makest me dwell in safety.');
     const stories = fs.readFileSync(path.join(dist, 'bible-sleep-stories/index.html'), 'utf8');
     expect(stories).toContain('Genesis — Creation and Eden');
-    expect(stories).not.toMatch(/Android|5-star|free trial/i);
+    expect(stories).not.toMatch(/5-star/i);
+    expect(stories).toContain('On Android? Bible Bedtimes is coming soon to Google Play.');
+    expect(stories).not.toContain('play.google.com');
+    expect(stories).not.toMatch(/Get it on Google Play/i);
+    expect(stories).toContain('Three stories stay free. Premium has a 14\u2011day free trial for eligible new subscribers, then £4.99 a month or £34.99 a year unless you cancel.');
   });
 
   test('meta descriptions are 160 characters or fewer', () => {
@@ -387,7 +407,8 @@ test.describe('static output contract', () => {
     expect(text).not.toMatch(/5-star/i);
     expect(text.split('## About and help')[0]).not.toMatch(/Android/i);
     expect(text).toContain('Bible Bedtimes is a different app from ‘Bedtime Bible’.');
-    expect(text).toContain('£4.99 / $4.99 a month or £34.99 / $34.99 a year, each with a 2-week free trial');
+    expect(text).toContain('£4.99 / $4.99 a month or £34.99 / $34.99 a year, each with a 14-day free trial');
+    expect(text).not.toContain('\u2011');
     expect(text).toContain('Christian sleep app');
     expect(text).toContain('All night (up to 10 hours)');
     expect(text).toContain('Made in the UK');
@@ -417,8 +438,13 @@ test.describe('static output contract', () => {
     expect(app.featureList.length).toBeGreaterThan(3);
     expect(app.screenshot.length).toBeGreaterThan(0);
     for (const shot of app.screenshot) expect(fs.existsSync(path.join(dist, new URL(shot).pathname)), shot).toBe(true);
-    const subs = app.offers.filter((o) => o.category === 'subscription').map((o) => `${o.priceCurrency} ${o.price} ${o.priceSpecification.billingDuration}`);
+    const subOffers = app.offers.filter((o) => o.category === 'subscription');
+    const subs = subOffers.map((o) => `${o.priceCurrency} ${o.price} ${o.priceSpecification.billingDuration}`);
     expect(subs.sort()).toEqual(['GBP 34.99 P1Y', 'GBP 4.99 P1M', 'USD 34.99 P1Y', 'USD 4.99 P1M']);
+    for (const offer of subOffers) {
+      expect(offer.name).toContain('14-day free trial');
+      expect(offer.name).not.toContain('\u2011');
+    }
     const about = jsonLd('about/index.html').find((d) => d['@type'] === 'AboutPage');
     expect(about?.mainEntity?.['@type']).toBe('Organization');
     expect(about?.mainEntity?.sameAs).toContain('https://apps.apple.com/gb/app/bible-bedtimes/id6773492861');

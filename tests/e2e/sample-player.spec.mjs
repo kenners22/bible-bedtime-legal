@@ -47,13 +47,23 @@ async function open(page, route, sounds = []) {
 }
 
 test.describe('the shipped site', () => {
-  test('every story page ships with its two-minute sample player, and no other page does', () => {
+  test('every story page and the five main landing pages ship with two-minute sample players, and no other page does', () => {
     const list = JSON.parse(fs.readFileSync(path.join(root, 'src/data/samples.json'), 'utf8'));
     const byId = new Map(list.map((entry) => [entry.id, entry]));
     expect(list).toHaveLength(catalog.stories.length);
     expect(byId.size).toBe(catalog.stories.length);
 
-    const storyPages = new Set(catalog.stories.map((st) => path.join('stories', st.id, 'index.html')));
+    const pageSamples = new Map([
+      ['index.html', ['genesis-creation-and-eden']],
+      [path.join('bedtime-prayers-for-adults', 'index.html'), ['psalm-23-the-shepherd']],
+      [path.join('bible-sleep-stories', 'index.html'), ['genesis-creation-and-eden']],
+      [path.join('bible-verses-for-sleep', 'index.html'), ['psalm-23-the-shepherd']],
+      [path.join('psalms-for-sleep', 'index.html'), ['psalm-23-the-shepherd', 'psalm-91-under-the-shadow']],
+    ]);
+    const pagesWithSamples = new Set([
+      ...catalog.stories.map((st) => path.join('stories', st.id, 'index.html')),
+      ...pageSamples.keys(),
+    ]);
     for (const story of catalog.stories) {
       const entry = byId.get(story.id);
       expect(entry, story.id).toEqual({
@@ -67,17 +77,37 @@ test.describe('the shipped site', () => {
 
       const rel = path.join('stories', story.id, 'index.html');
       const html = fs.readFileSync(path.join(dist, rel), 'utf8');
+      const mins = Math.round(story.durationSeconds / 60);
       expect(html, rel).toContain('data-sample');
       expect(html, rel).toContain('<audio');
       expect(html, rel).toContain('Hear the first two minutes');
       expect(html, rel).toContain(`src="/samples/${story.id}.m4a"`);
+      expect(html, rel).toContain(`That was two minutes of ${story.title}.`);
+      expect(html, rel).toContain('Listen again');
+      if (story.access === 'free') {
+        expect(html, rel).toContain(`The whole ${mins} minutes are free in the app. No subscription needed.`);
+        expect(html, rel).not.toContain('in the app with Premium:');
+      } else {
+        expect(html, rel).toContain(`The other ${mins - 2} minutes are in the app with Premium: a 14\u2011day free trial for eligible new subscribers, then £4.99 a month or £34.99 a year unless you cancel.`);
+        expect(html, rel).not.toContain('No subscription needed.');
+        expect(html, rel).not.toContain('Keep listening in the free app');
+      }
+    }
+
+    for (const [rel, storyIds] of pageSamples) {
+      const html = fs.readFileSync(path.join(dist, rel), 'utf8');
+      expect(html, rel).toContain('data-sample');
+      expect(html, rel).toContain('<audio');
+      for (const storyId of storyIds) {
+        expect(html, rel).toContain(`src="/samples/${storyId}.m4a"`);
+      }
     }
 
     const pages = listHtml(dist);
     expect(pages.length).toBeGreaterThan(40);
     for (const file of pages) {
       const rel = path.relative(dist, file);
-      if (storyPages.has(rel)) continue;
+      if (pagesWithSamples.has(rel)) continue;
       const html = fs.readFileSync(file, 'utf8');
       expect(html, rel).not.toContain('data-sample');
       expect(html, rel).not.toContain('<audio');
@@ -182,13 +212,77 @@ test.describe('the player, on a test build with a stand-in sample', () => {
     await expect(button).toHaveAttribute('aria-label', `Play the first two minutes of ${TITLE}`);
     await expectHeld(page);
 
-    // Play on to the end (the stand-in is ten seconds): the card goes back to the start.
+    // Play on to the end (the stand-in is ten seconds): the finished end card
+    // replaces the player card with the minutes left and Listen again.
     await button.click();
     await expect(button).toHaveAttribute('data-state', 'playing');
-    await expect(button).toHaveAttribute('data-state', 'paused', { timeout: 15_000 });
+    const ended = page.locator('[data-sample-ended]');
+    await expect(ended).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('[data-sample]')).toBeHidden();
+    expect(await ended.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+    await expect(ended.locator('[data-sample-ended-title]')).toBeFocused();
+    await expect(button).toHaveAttribute('data-state', 'paused');
     await expect(page.locator('[data-sample-time]')).toHaveText('2:00');
     await expect(page.locator('[data-sample-fill]')).toHaveAttribute('style', /width: 0%/);
     await expect(page.locator('[data-sample-error]')).toBeEmpty();
+
+    await expect(ended).toContainText(`That was two minutes of ${TITLE}.`);
+    await expect(ended).toContainText('The whole 18 minutes are free in the app. No subscription needed.');
+    await expect(ended).not.toContainText(/free trial|Premium/i);
+    await expect(ended.locator('a.btn-gold')).toHaveAttribute('href', /ct=site_st_genesis_end(&|$)/);
+    await expect(page.locator('[data-sample-live]')).toHaveText(
+      `That was two minutes of ${TITLE}. The whole 18 minutes are free in the app. No subscription needed.`,
+    );
+
+    // Dismissing restores the player card and focuses the play button.
+    await ended.locator('[data-sample-dismiss]').click();
+    await expect(ended).toBeHidden();
+    await expect(page.locator('[data-sample]')).toBeVisible();
+    await expect(button).toBeFocused();
+  });
+
+  test('a Premium story page shows minutes left, trial terms, Listen again, its _end token and ppid when the sample ends', async ({ page }) => {
+    const premiumRoute = '/stories/psalm-23-the-shepherd/';
+    const premiumTitle = 'Psalm 23 — The Shepherd';
+    const expectedBody =
+      'The other 15 minutes are in the app with Premium: a 14\u2011day free trial for eligible new subscribers, then £4.99 a month or £34.99 a year unless you cancel.';
+    await open(page, premiumRoute);
+
+    const button = page.locator('[data-sample] button.sample-play');
+    const ended = page.locator('[data-sample-ended]');
+    const storyTrial = page.locator('.story-trial');
+    await expect(storyTrial).toBeVisible();
+    await expect(storyTrial).toContainText('then £4.99 a month or £34.99 a year unless you cancel.');
+
+    await button.click();
+    await expect(ended).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('[data-sample]')).toBeHidden();
+    expect(await ended.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+    await expect(ended.locator('[data-sample-ended-title]')).toBeFocused();
+    await expect(ended).toContainText(`That was two minutes of ${premiumTitle}.`);
+    await expect(ended).toContainText(expectedBody);
+    await expect(ended).not.toContainText(/free app|No subscription needed/i);
+    await expect(page.locator('[data-sample-live]')).toHaveText(
+      `That was two minutes of ${premiumTitle}. ${expectedBody}`,
+    );
+    await expect(storyTrial).toBeHidden();
+
+    const href = new URL(await ended.locator('a.btn-gold').getAttribute('href'));
+    expect(href.searchParams.get('ct')).toBe('site_st_psalm_23_end');
+    expect(href.searchParams.get('ppid')).toBe('fe89002d-946b-4bc9-b981-d5663935c1bf');
+
+    // Listen again hides the end card, restores the player and replays.
+    const replayBtn = ended.locator('[data-sample-replay]');
+    await expect(replayBtn).toBeVisible();
+    const replayBox = await replayBtn.boundingBox();
+    expect(replayBox.height).toBeGreaterThanOrEqual(44);
+    await replayBtn.click();
+    await expect(ended).toBeHidden();
+    await expect(page.locator('[data-sample]')).toBeVisible();
+    await expect(button).toHaveAttribute('data-state', 'playing');
+    await expect(storyTrial).toBeVisible();
+    await button.click();
+    await expect(button).toHaveAttribute('data-state', 'paused');
   });
 
   test('it works from the keyboard, and a screen reader hears the time left', async ({ page }) => {

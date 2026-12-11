@@ -7,7 +7,7 @@ import Footer from '../components/Footer.astro';
 
 import { APP_STORE_LISTING, appStoreLink } from '../lib/appstore';
 import { guides } from '../data/guides';
-import { SITE, WEBSITE_ID, ORGANIZATION_ID, PREMIUM, PRICE_TEXT, TRIAL_TEXT, abs, organization } from '../lib/site';
+import { SITE, WEBSITE_ID, ORGANIZATION_ID, PREMIUM, PRICE_TEXT, TRIAL_TEXT, TRIAL_TEXT_PLAIN, TRIAL_NOTE, abs, organization } from '../lib/site';
 import { stories, isLong, storyArt } from '../lib/stories';
 const title = 'Bible Bedtimes: Christian Sleep App of Calm Bible Stories Read Aloud';
 const description = 'Bible Bedtimes is a Christian sleep app for iPhone and iPad: calm Bible stories read aloud, tonight’s Scripture and a Daily Teaching. Three stories free.';
@@ -25,32 +25,33 @@ const rhythm = [
     step: '01 · READ',
     title: 'Tonight’s Scripture',
     text: 'Open the app to the evening’s passage and a gentle teaching that stays close to the text.',
-    img: '/assets/app/app-daily-teaching-20261127.webp',
-    alt: 'Daily Teaching screen with a King James passage and teaching',
+    img: '/assets/app/app-daily-scripture-20261204.webp',
+    alt: 'Daily Scripture screen with tonight’s King James passage, Share and Save buttons, and tonight’s teaching',
   },
   {
     step: '02 · LISTEN',
     title: 'A story, softly told',
     text: 'Choose a Bible story to listen to or watch, from Genesis to the Gospels.',
-    img: '/assets/app/app-genesis-20261127.webp',
-    alt: 'Story screen for Genesis — Creation and Eden with a Play Story button',
+    img: '/assets/app/app-genesis-20261204.webp',
+    alt: 'Story screen for Genesis — Creation and Eden with Play story, Save and Sleep timer buttons',
   },
   {
     step: '03 · REST',
     title: 'Let the night settle',
     text: 'Set the sleep timer, dim the screen and let the story carry you to sleep.',
-    img: '/assets/app/app-now-playing-20261127.webp',
-    alt: 'Now Playing screen with audio controls and the sleep timer, saved and info buttons',
+    img: '/assets/app/app-now-playing-20261204.webp',
+    alt: 'Now Playing screen for Genesis with Audio and Video toggle, playback controls and a 20-minute sleep timer',
   },
 ];
 
 const screens = [
-  { img: '/assets/app/app-tonight-20261127.webp', label: 'Tonight', caption: 'A calmer way to end the day', alt: 'Tonight screen' },
-  { img: '/assets/app/app-daily-teaching-20261127.webp', label: 'Daily Scripture', caption: 'Scripture for tonight', alt: 'Daily Teaching screen' },
-  { img: '/assets/app/app-stories-20261127.webp', label: 'Bible Stories', caption: 'Stories for quiet evenings', alt: 'Bible Stories screen' },
-  { img: '/assets/app/app-genesis-20261127.webp', label: 'Genesis', caption: 'Begin with Genesis', alt: 'Genesis story screen' },
-  { img: '/assets/app/app-now-playing-20261127.webp', label: 'Now Playing', caption: 'Listen your way', alt: 'Now Playing screen' },
-  { img: '/assets/app/app-offline-audio-20261127.webp', label: 'Premium offline audio', caption: 'Take the story offline', alt: 'Daniel in the Lions’ Den story screen with a downloaded audio option' },
+  { img: '/assets/app/app-tonight-20261204.webp', label: 'Tonight', caption: 'Fall asleep to Bible stories', alt: 'Tonight screen with tonight’s King James Scripture card and Genesis — Creation and Eden' },
+  { img: '/assets/app/app-now-playing-20261204.webp', label: 'Now Playing', caption: 'Calm audio, or watch together', alt: 'Now Playing screen for Genesis with Audio and Video toggle, playback controls and a 20-minute sleep timer' },
+  { img: '/assets/app/app-stories-20261204.webp', label: 'Free to start', caption: 'Three complete stories, free', alt: 'Bible Stories screen showing Continue listening, the Free tonight shelf and the Psalms shelf' },
+  { img: '/assets/app/app-genesis-20261204.webp', label: 'Genesis', caption: 'Begin with Genesis', alt: 'Genesis — Creation and Eden story screen with Play story, Save and Sleep timer buttons' },
+  { img: '/assets/app/app-daily-scripture-20261204.webp', label: 'Daily Scripture', caption: 'Tonight’s Scripture, free every day', alt: 'Daily Scripture screen with tonight’s King James passage, Share and Save buttons, and tonight’s teaching' },
+  { img: '/assets/app/app-sleep-timer-20261204.webp', label: 'All night · Premium', caption: 'All night, up to 10 hours', alt: 'Sleep timer sheet showing 10, 20 and 30 minutes, End of story, All night up to 10 hours and Other length' },
+  { img: '/assets/app/app-saved-downloads-20261204.webp', label: 'Offline · Premium', caption: 'Listen offline', alt: 'Saved screen showing saved stories, a saved teaching and three downloaded stories for offline audio listening' },
 ];
 
 const freeStories = [
@@ -148,7 +149,7 @@ const siteJsonLd = {
         ...(['GBP', 'USD'] as const).flatMap((currency) =>
           (['monthly', 'yearly'] as const).map((plan) => ({
             '@type': 'Offer',
-            name: `Premium, ${plan}, with a ${TRIAL_TEXT}`,
+            name: `Premium, ${plan}, with a ${TRIAL_TEXT_PLAIN}`,
             category: 'subscription',
             price: PREMIUM[plan][currency],
             priceCurrency: currency,
@@ -166,7 +167,7 @@ const siteJsonLd = {
   ],
 };
 ---
-<BaseLayout title={title} description={description}>
+<BaseLayout title={title} description={description} detectAndroid>
   <Fragment slot="head">
     <script type="application/ld+json" set:html={JSON.stringify(siteJsonLd)} />
     <script type="application/ld+json" set:html={JSON.stringify(faqJsonLd)} />
@@ -217,7 +218,10 @@ const siteJsonLd = {
             <p class="eyebrow">Inside the app</p>
             <h2 id="inside-heading" class="mt-4 h2-page">Made for the last<br class="hidden sm:block" /> hour of the day.</h2>
           </div>
-          <a href={appStoreLink('site_home_gallery')} class="btn-gold">Download on the App Store</a>
+          <div class="flex flex-col items-start lg:items-end lg:text-right" data-app-cta>
+            <a href={appStoreLink('site_home_gallery')} class="btn-gold">Download on the App Store</a>
+            <p class="mt-2.5 small text-cream/[0.82] max-w-[340px]" data-trial-note>{TRIAL_NOTE}</p>
+          </div>
         </div>
       </div>
       <ul class="screens mt-12 flex gap-6 overflow-x-auto snap-x snap-mandatory scroll-px-5 sm:scroll-px-10 lg:scroll-px-14 px-5 sm:px-10 lg:px-14 pb-6 max-w-page mx-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/70 rounded-lg" aria-label="App screens" tabindex="0">
@@ -270,8 +274,8 @@ const siteJsonLd = {
           <p class="mt-2 small text-cream/70">Premium is optional. Apple shows your local price and renewal terms before you subscribe, and every Premium story has a free two-minute sample.</p>
         </div>
         <div class="flex justify-center gap-5">
-          <img src="/assets/app/app-stories-20261127.webp" alt="Bible Stories screen showing the free stories and Premium stories with two-minute samples" width="460" height="976" loading="lazy" decoding="async" class="w-[46%] max-w-[250px] h-auto" />
-          <img src="/assets/app/app-offline-audio-20261127.webp" alt="Premium story screen with a downloaded audio option" width="460" height="976" loading="lazy" decoding="async" class="w-[46%] max-w-[250px] h-auto mt-12" />
+          <img src="/assets/app/app-stories-20261204.webp" alt="Bible Stories screen showing the Free tonight and Psalms shelves" width="460" height="976" loading="lazy" decoding="async" class="w-[46%] max-w-[250px] h-auto" />
+          <img src="/assets/app/app-saved-downloads-20261204.webp" alt="Saved screen showing downloaded story audio for offline listening" width="460" height="976" loading="lazy" decoding="async" class="w-[46%] max-w-[250px] h-auto mt-12" />
         </div>
       </div>
     </section>
@@ -339,9 +343,12 @@ const siteJsonLd = {
         <p class="eyebrow">Ready for tonight</p>
         <h2 id="cta-heading" class="mt-4 h2-page">End the day with Scripture.</h2>
         <p class="mt-5 mx-auto max-w-xl lead">Download Bible Bedtimes free on iPhone and iPad and start with tonight’s passage.</p>
-        <div class="mt-9 flex flex-wrap justify-center gap-4">
-          <a href={appStoreLink('site_home_final')} class="btn-gold">Download on the App Store</a>
-          <a href="/download/" class="btn-outline">About the app</a>
+        <div class="mt-9" data-app-cta>
+          <div class="flex flex-wrap justify-center gap-4">
+            <a href={appStoreLink('site_home_final')} class="btn-gold">Download on the App Store</a>
+            <a href="/download/" class="btn-outline">About the app</a>
+          </div>
+          <p class="mt-4 mx-auto max-w-xl small text-cream/[0.82]" data-trial-note>{TRIAL_NOTE}</p>
         </div>
       </div>
     </section>
