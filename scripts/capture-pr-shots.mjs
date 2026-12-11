@@ -1,6 +1,8 @@
-// Captures viewport and full-page review screenshots of the five main landing
-// pages after a build, across desktop (1280), iPhone Safari (390x844, 716px of
-// page) and Android Chrome (412x915, 787px of page), plus post-sample end cards.
+// Captures viewport and full-page review screenshots after a build:
+// - Five main landing pages across desktop (1280), iPhone Safari (390x844,
+//   716px of page) and Android Chrome (412x915, 787px of page), plus
+//   post-sample end cards and first-screen fold metrics.
+// - Legal and support pages at desktop (1280x900) and phone (390x844) widths.
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -88,6 +90,28 @@ async function openPage(page, url) {
   await page.waitForTimeout(200);
 }
 
+async function loadLazyImages(page) {
+  await page.evaluate(async () => {
+    for (const img of document.querySelectorAll('img[loading="lazy"]')) {
+      img.loading = 'eager';
+      img.scrollIntoView();
+    }
+    window.scrollTo(0, 0);
+    await Promise.all(
+      [...document.querySelectorAll('img')].map((img) =>
+        img.complete
+          ? Promise.resolve()
+          : new Promise((resolve) => {
+              img.addEventListener('load', resolve, { once: true });
+              img.addEventListener('error', resolve, { once: true });
+              setTimeout(resolve, 3000);
+            }),
+      ),
+    );
+  });
+  await page.waitForTimeout(150);
+}
+
 fs.mkdirSync(outDir, { recursive: true });
 
 const mainServer = await serveDir(distDir);
@@ -143,29 +167,37 @@ try {
 
       await page.screenshot({ path: path.join(outDir, `${target.name}-${profile.label}.png`) });
       if (target.full && profile.label !== '412-android') {
-        await page.evaluate(async () => {
-          for (const img of document.querySelectorAll('img[loading="lazy"]')) {
-            img.loading = 'eager';
-            img.scrollIntoView();
-          }
-          window.scrollTo(0, 0);
-          await Promise.all(
-            [...document.querySelectorAll('img')].map((img) =>
-              img.complete
-                ? Promise.resolve()
-                : new Promise((resolve) => {
-                    img.addEventListener('load', resolve, { once: true });
-                    img.addEventListener('error', resolve, { once: true });
-                    setTimeout(resolve, 3000);
-                  }),
-            ),
-          );
-        });
-        await page.waitForTimeout(150);
+        await loadLazyImages(page);
         await page.screenshot({ path: path.join(outDir, `${target.name}-${profile.label}-full.png`), fullPage: true });
       }
     }
     await context.close();
+  }
+
+  // Capture legal and support pages at desktop (1280x900) and phone (390x844).
+  const legalTargets = [
+    { name: 'android-privacy', route: '/privacy/bible-bedtimes-android/' },
+    { name: 'privacy', route: '/privacy/' },
+    { name: 'terms', route: '/terms/' },
+    { name: 'support', route: '/support/' },
+  ];
+  const legalViewports = [
+    { label: '1280', width: 1280, height: 900 },
+    { label: '390', width: 390, height: 844 },
+  ];
+  {
+    const page = await browser.newPage();
+    await page.route('https://static.cloudflareinsights.com/**', (r) => r.abort());
+    for (const target of legalTargets) {
+      for (const vp of legalViewports) {
+        await page.setViewportSize({ width: vp.width, height: vp.height });
+        await openPage(page, `${mainServer.origin}${target.route}`);
+        await page.screenshot({ path: path.join(outDir, `${target.name}-${vp.label}.png`) });
+        await loadLazyImages(page);
+        await page.screenshot({ path: path.join(outDir, `${target.name}-${vp.label}-full.png`), fullPage: true });
+      }
+    }
+    await page.close();
   }
 
   // Capture ended-state cards on prayers (Premium) and sleep-stories (Free) at 1280 and 390.

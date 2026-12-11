@@ -1,0 +1,183 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Header from '../../components/Header.astro';
+import Footer from '../../components/Footer.astro';
+
+const title = 'Bible Bedtimes Android Privacy Policy';
+const description = 'How the Bible Bedtimes app for Android handles data, Google Play subscriptions, offline audio downloads, and reminders.';
+const canonical = 'https://biblebedtime.uk/privacy/bible-bedtimes-android/';
+const link = 'inline';
+---
+<BaseLayout title={title} description={description} canonical={canonical}>
+  <Header />
+  <main class="bg-night">
+    <div class="wrap py-10 sm:py-16"><article class="measure min-w-0 [overflow-wrap:anywhere]">
+      <p class="eyebrow">Bible Bedtimes · Android</p>
+      <h1 class="h1-page mt-4">Privacy policy</h1>
+      <p class="small text-cream/70 mt-3">Last updated: 8 December 2026</p>
+
+      <p class="lead mt-6">
+        This policy covers the <strong>Bible Bedtimes</strong> app for Android,
+        with the package name
+        <code class="text-[0.9em] break-words">uk.biblebedtime</code>.
+        <strong>HandyAndy3d</strong> is the developer responsible for this app on
+        Google Play.
+      </p>
+
+      <h2 class="h3-page mt-10">Summary</h2>
+      <p class="mt-3 text-cream/[0.82]">
+        You don’t need an account, and there is no sign-in. The app shows no
+        advertising, does not use the Advertising ID, doesn’t track you across
+        other apps or websites, and builds no profile of you. It contains no
+        third-party analytics or crash-reporting kits. The current version of the
+        app sends no usage counts or telemetry.
+      </p>
+
+      <h2 class="h3-page mt-10">What stays on your phone</h2>
+      <p class="mt-3 text-cream/[0.82]">
+        The app keeps your preferences locally on your Android phone: your
+        appearance theme, the stories and Daily Scriptures you save, the stories
+        you played recently, where you stopped in a story, your usual sleep timer
+        and autoplay choices, whether you last chose audio or video, a story you
+        chose to hide from Tonight, whether you have seen the welcome screen or
+        dismissed the reminder invitation, which new stories you have already been
+        shown, a local count of finished stories (and when a rating prompt was
+        last requested) used to decide when to offer a rating prompt, and whether
+        your bedtime reminder is on and at what time.
+      </p>
+      <p class="mt-3 text-cream/[0.82]">
+        None of this is sent to our servers. Your standard preferences
+        (<code class="text-[0.9em] break-words">datastore/user.preferences_pb</code>)
+        may be included in your own Android Auto Backup if you have backup turned
+        on in your phone’s settings.
+      </p>
+      <p class="mt-3 text-cream/[0.82]">
+        Device-only files are excluded from both cloud backup and device transfer:
+        downloaded offline story audio
+        (<code class="text-[0.9em] break-words">noBackupFilesDir/offline-audio/</code>),
+        cached copies of the story list, Daily Scriptures, and artwork
+        (<code class="text-[0.9em] break-words">cacheDir</code>, kept so the app
+        can open without a connection), and device-specific state
+        (<code class="text-[0.9em] break-words">datastore/device.preferences_pb</code>,
+        which holds your local download index, whether notification permission has
+        been asked, and the temporary 72-hour Premium status record). You can
+        remove any downloaded story in Saved → Downloads or on the story’s page.
+        Clearing the app’s storage or uninstalling the app removes everything it
+        stored on your phone.
+      </p>
+
+      <h2 class="h3-page mt-10">Content streaming, hosting, and technical logs</h2>
+      <p class="mt-3 text-cream/[0.82]">
+        To show stories, audio, video, paintings, and Daily Scripture, the app
+        streams and fetches files over HTTPS from our content service
+        (<code class="text-[0.9em] break-words">https://content.biblebedtime.uk</code>).
+        Those requests carry no cookies and add nothing about you: no name, email
+        address, account, advertising identifier, or listening history.
+      </p>
+      <p class="mt-3 text-cream/[0.82]">
+        As with any web server, our content host and its network providers see the
+        technical details needed to deliver the files and keep the service
+        working, such as your IP address, the time, and the file requested.
+      </p>
+
+      <h2 class="h3-page mt-10">Subscriptions, payments, and refunds (Google Play)</h2>
+      <p class="mt-3 text-cream/[0.82]">
+        Bible Bedtimes Premium (Monthly and Yearly subscriptions, with a 14-day
+        free trial for eligible new subscribers) is sold through Google Play
+        Billing. Google takes the payment and manages your Google account and
+        subscription billing. The app receives your active subscription status and
+        signed purchase details from Google Play so it can unlock Premium on your
+        phone, and checks Google Play’s RSA purchase signature locally on your
+        device. It never receives your payment card or bank details, and we do not
+        send or store your purchase tokens or purchase history on our own servers.
+      </p>
+      <p class="mt-3 text-cream/[0.82]">
+        So offline listening keeps working when Google Play cannot be reached at
+        startup, the app keeps a short-lived record of your verified Premium
+        status locally on your phone (excluded from cloud backup and device
+        transfer) for up to 72 hours between checks with Google Play. That record
+        is cleared as soon as a successful check with Google Play shows no active
+        Premium subscription.
+      </p>
+      <p class="mt-3 text-cream/[0.82]">
+        Google’s handling of billing and account information is covered by the
+        <a class={link} href="https://policies.google.com/privacy">Google Privacy Policy</a>.
+        You can manage, switch plans, or cancel a subscription at any time in
+        <a class={link} href="https://play.google.com/store/account/subscriptions">Google Play Subscriptions</a>,
+        and request refunds under
+        <a class={link} href="https://support.google.com/googleplay/answer/2479637">Google Play’s refund policy</a>.
+      </p>
+
+      <h2 class="h3-page mt-10">Daily bedtime reminders (notifications)</h2>
+      <p class="mt-3 text-cream/[0.82]">
+        The daily bedtime reminder is optional and defaults to off. On Android 13
+        and later, the app asks for notification permission
+        (<code class="text-[0.9em] break-words">POST_NOTIFICATIONS</code>) only
+        when you choose to turn reminders on in Settings. Reminders are scheduled
+        locally on your phone using Android’s inexact alarm scheduler, and
+        re-scheduled locally after your phone restarts or your time zone changes.
+        The app uses no remote push notification service and collects no push
+        notification tokens.
+      </p>
+
+      <h2 class="h3-page mt-10">Ratings and sharing</h2>
+      <p class="mt-3 text-cream/[0.82]">
+        After you finish two stories, the app may ask Google Play In-App Review to
+        show Google Play’s standard rating prompt (and no more than once every 120
+        days or once per app version). Google decides whether it appears, and any
+        rating you submit goes directly to Google Play.
+      </p>
+      <p class="mt-3 text-cream/[0.82]">
+        When you share a Scripture passage or a prayer, the app passes the text
+        and a link to Bible Bedtimes on Google Play to Android’s share sheet. You
+        choose where it goes; the app isn’t told.
+      </p>
+
+      <h2 class="h3-page mt-10">Children</h2>
+      <p class="mt-3 text-cream/[0.82]">
+        Bible Bedtimes on Google Play targets adults (18+) and parents choosing
+        calm bedtime listening. The app asks no one for personal details.
+      </p>
+
+      <h2 class="h3-page mt-10">Your choices and contact</h2>
+      <p class="mt-3 text-cream/[0.82]">
+        There is no account for us to delete. You can remove downloaded audio in
+        Saved → Downloads or on a story’s page, clear app storage or uninstall the
+        app to remove everything it stored on your phone, and manage or cancel a
+        subscription in
+        <a class={link} href="https://play.google.com/store/account/subscriptions">Google Play</a>.
+      </p>
+      <p class="mt-3 text-cream/[0.82]">
+        For privacy questions, a request about your data, or help with Bible
+        Bedtimes on Android, email
+        <a class={link} href="mailto:andydunn@mail.grokbot.com">andydunn@mail.grokbot.com</a>
+        or visit our <a class={link} href="/support/">support page</a>.
+      </p>
+
+      <h2 class="h3-page mt-10">Changes</h2>
+      <p class="mt-3 text-cream/[0.82]">
+        We will update this policy before the app starts sending usage counts, or
+        adds analytics, advertising, accounts, remote push notifications, or any
+        other material change to how it handles data. The date at the top shows
+        the current version.
+      </p>
+
+      <h2 class="h3-page mt-10">Other policies</h2>
+      <ul class="mt-3 text-cream/[0.82] list-disc pl-5 space-y-2 marker:text-gold">
+        <li>
+          The iPhone and iPad app:
+          <a class={link} href="/privacy/bible-bedtimes-ios/">Bible Bedtimes iOS Privacy Policy</a>.
+        </li>
+        <li>
+          The Spanish app:
+          <a class={link} href="/privacy/bible-bedtime-espanol-ios/" lang="es">Política de privacidad de Bible Bedtime Español</a> (in Spanish).
+        </li>
+        <li>
+          This website and our publishing tools:
+          <a class={link} href="/privacy/">Privacy Policy</a>.
+        </li>
+      </ul>
+    </article></div>
+  </main>
+  <Footer />
+</BaseLayout>
