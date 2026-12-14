@@ -1,0 +1,15 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "uk.biblebedtime",
+      "sha256_cert_fingerprints": [
+        "DF:B2:40:37:C7:3A:96:02:5A:33:60:CE:BD:30:67:20:81:82:0A:7D:40:43:AF:60:45:A1:69:C4:EB:F7:87:ED",
+        "29:AB:B5:86:A8:F9:31:65:A1:3F:20:00:8C:F9:70:8A:E3:42:8A:07:34:F2:5A:0B:AA:DA:EF:33:18:B7:B5:28"
+      ]
+    }
+  }
+]
