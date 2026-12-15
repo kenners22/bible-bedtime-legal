@@ -2,6 +2,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
+import StorePair from '../components/StorePair.astro';
 import kjv from '../data/kjv.json';
 import { stories, storyHref, sections, sectionOf, isFree } from '../lib/stories';
 import { abs, TRIAL_NOTE } from '../lib/site';
@@ -24,7 +25,7 @@ const collections = sections
 const faqs = [
   {
     q: 'Where can I listen to Bible stories at bedtime?',
-    a: `Bible Bedtimes is a free iPhone and iPad app with ${total} calm Bible stories to listen to or watch, from Genesis to the Gospels, with a sleep timer. Three complete stories are free, and the optional Premium subscription opens the full library and offline listening.`,
+    a: `Bible Bedtimes is a free app for iPhone, iPad and Android with ${total} calm Bible stories to listen to or watch, from Genesis to the Gospels, with a sleep timer. Three complete stories are free, and optional Premium opens the full library and offline listening.`,
   },
   {
     q: 'Which Bible stories are in the app?',
@@ -70,10 +71,8 @@ const breadcrumbJsonLd = {
           listen to at the end of the day, and {free.length} are free.
         </p>
         <div class="mt-[26px] sm:mt-8" data-app-cta>
-          <div class="flex flex-col sm:flex-row sm:flex-wrap gap-3 sm:gap-[14px]">
-            <a href={appStoreLink('site_bible_stories')} class="btn-gold">
-              Download on the App Store
-            </a>
+          <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 sm:gap-[12px]">
+            <StorePair appUrl={appStoreLink('site_bible_stories')} desktopRow />
             <a href="/stories/" class="btn-outline">
               Browse all {total} stories
             </a>

@@ -1,83 +1,119 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Header from '../components/Header.astro';
+import StorePair from '../components/StorePair.astro';
 import Footer from '../components/Footer.astro';
-import { appStoreLink } from '../lib/appstore';
+import { GOOGLE_PLAY_URL, appStoreLink } from '../lib/appstore';
 import { TRIAL_NOTE } from '../lib/site';
 
 const title = 'Devotionals | Bible Bedtimes';
 const description = 'Read a complete Scripture passage and Daily Teaching free in Bible Bedtimes. Premium adds access to the teaching archive, prayers and closing blessings.';
+const appleUrl = appStoreLink('site_devotionals');
 
 const parts = [
   {
-    title: 'Scripture',
+    label: '01 · Scripture',
     description: 'A passage to read slowly and let speak for itself.',
+    premium: false,
   },
   {
-    title: 'Reflection',
+    label: '02 · Reflection',
     description: 'A grounded thought that connects the verse to everyday life.',
+    premium: false,
   },
   {
-    title: 'Prayer with Premium',
-    description: 'Premium gives you prayers, closing blessings and the teaching archive.',
+    label: '03 · Prayer',
+    description: 'Prayers, closing blessings and the teaching archive when you want to go further.',
+    premium: true,
   },
 ];
 ---
 <BaseLayout title={title} description={description}>
   <Header />
-  <main>
-    <section class="band">
-      <img src="/assets/app/hero-shepherd-dusk-900.webp" alt="" width="720" height="405" class="band-art band-art-blur" />
-      <div aria-hidden="true" class="band-wash"></div>
-      <div class="wrap pt-[30px] pb-10 sm:pt-14 sm:pb-16"><div class="measure">
+  <main class="dev-main">
+    <section class="dev-band">
+      <img src="/assets/app/hero-shepherd-dusk-900.webp" alt="" width="720" height="405" class="dev-band__art" />
+      <div aria-hidden="true" class="dev-band__wash"></div>
+      <div class="wrap dev-hero">
         <p class="eyebrow">Devotionals</p>
-        <h1 class="h1-page mt-4">
+        <h1 class="h1-page">
           A few quiet minutes<br />to grow in faith
         </h1>
-        <p class="lead mt-4 sm:mt-[22px]">
-          Practical, unhurried readings that meet you where you are. Tonight’s Scripture
-          passage and Daily Teaching are free; Premium adds prayers, closing blessings
-          and a teaching archive when you want to go further.
+        <p class="lead">
+          Tonight’s Scripture passage and Daily Teaching are free. Premium adds prayers, closing blessings and the teaching archive.
         </p>
-        <div class="mt-[26px] sm:mt-8" data-app-cta>
-          <div class="flex flex-col sm:flex-row sm:flex-wrap gap-3 sm:gap-[14px]">
-            <a href="/daily-scriptures/" class="btn-gold">
-              Read sample Scripture
-            </a>
-            <a href={appStoreLink('site_devotionals')} class="btn-outline">
-              Download on the App Store
-            </a>
-          </div>
-          <p class="mt-3.5 small text-cream/[0.82]" data-trial-note>{TRIAL_NOTE}</p>
+        <div class="desk-only-stores max-w-[520px] mx-auto" data-app-cta>
+          <StorePair appUrl={appleUrl} desktopRow centered idPrefix="dev" />
+          <p class="trial-note" data-trial-note>{TRIAL_NOTE}</p>
+          <p class="mt-2">
+            <a href="/daily-scriptures/" class="quiet-link !text-[15px]">Or read the Psalm 23:1 sample <span aria-hidden="true">→</span></a>
+          </p>
         </div>
-      </div></div>
-    </section>
-
-    <section aria-labelledby="inside-heading" class="bg-night pt-10 sm:pt-16 pb-[52px] sm:pb-[88px]">
-      <div class="wrap">
-        <h2 id="inside-heading" class="h2-page mb-8 sm:mb-10">
-          What’s inside each one
-        </h2>
-        <ul class="grid grid-cols-1 sm:grid-cols-3 gap-5">
-          {parts.map((part) => (
-            <li class="panel p-7 flex flex-col gap-3">
-              <h3 class="h3-page">{part.title}</h3>
-              <p class="text-cream/[0.82]">{part.description}</p>
-            </li>
-          ))}
-        </ul>
       </div>
     </section>
 
-    <section aria-label="Verse" class="bg-night-deep text-cream border-t border-cream/[0.12]">
-      <div class="wrap py-6 text-center">
-      <p class="font-serif italic text-[20px] sm:text-[22px] leading-snug">
-        <span aria-hidden="true" class="text-gold-light mr-2">☾</span>
-        &ldquo;Be still, and know that I am God.&rdquo;
-        <span class="text-gold-light font-semibold not-italic ml-2">— Psalm 46:10</span>
-      </p>
+    <section aria-label="Featured Scripture" class="dev-ground dev-card-sec">
+      <div class="wrap">
+        <figure class="parchment-card scripture-card">
+          <p class="scripture-card__ref">Scripture to rest on · Psalm 46:10</p>
+          <h2 class="scripture-card__title">Be still and know</h2>
+          <blockquote class="scripture-card__quote">&ldquo;Be still, and know that I am God.&rdquo;</blockquote>
+          <figcaption class="scripture-card__attr">— Psalm 46:10</figcaption>
+          <div class="scripture-ornament" aria-hidden="true">
+            <span class="scripture-ornament__line"></span>
+            <span class="scripture-ornament__dot"></span>
+            <span class="scripture-ornament__line"></span>
+          </div>
+        </figure>
+
+        <p class="mob-store-route is-centered mt-3 gap-x-5">
+          <a href="/daily-scriptures/">Read sample Scripture →</a>
+          <a href="/download/" data-open-store-picker data-picker-apple={appleUrl} data-picker-ct="site_devotionals" class="!font-medium">Both stores</a>
+        </p>
+
+        <div class="mt-[26px] text-center">
+          <p class="eyebrow">Every evening</p>
+          <h2 id="inside-dev-heading" class="h2-page mt-2">What’s inside each one</h2>
+        </div>
+
+        <ol class="dev-steps dev-steps--3col">
+          {parts.map((part) => (
+            <li class="dev-step">
+              <div class="dev-step__head">
+                <span class="eyebrow !tracking-[0.12em]">{part.label}</span>
+                {part.premium && (
+                  <span class="premium-tag">
+                    <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 7V5a3 3 0 1 1 6 0v2h.75A1.25 1.25 0 0 1 13 8.25v5.5A1.25 1.25 0 0 1 11.75 15h-7.5A1.25 1.25 0 0 1 3 13.75v-5.5A1.25 1.25 0 0 1 4.25 7H5Zm1.5 0h3V5a1.5 1.5 0 0 0-3 0v2Z" /></svg>
+                    <span>Premium</span>
+                  </span>
+                )}
+              </div>
+              <p class="dev-step__body">{part.description}</p>
+            </li>
+          ))}
+        </ol>
+
+        <div class="mt-[26px] text-center">
+          <a href="/daily-scriptures/" class="btn btn-outline !px-[26px] !text-[16px]">Read sample Scripture &amp; teaching →</a>
+        </div>
+
+        <div class="mob-only-lower-cta" data-app-cta>
+          <p class="eyebrow !text-[11px]">Get the app</p>
+          <p class="mob-store-route is-centered mt-1 gap-x-5">
+            <a href={appleUrl} data-store="apple" data-ct="site_devotionals">App Store</a>
+            <a href={GOOGLE_PLAY_URL} data-store="play">Google Play</a>
+          </p>
+          <p class="trial-note" data-trial-note>{TRIAL_NOTE}</p>
+        </div>
       </div>
     </section>
   </main>
   <Footer />
 </BaseLayout>
+
+<style>
+  @media (max-width: 639px) {
+    .dev-main :global(.eyebrow) { font-size: 12px; letter-spacing: 0.14em; }
+    .dev-main .h2-page { font-size: 30px; line-height: 1.1; }
+  }
+</style>

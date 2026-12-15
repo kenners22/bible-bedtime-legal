@@ -1,4 +1,4 @@
-import { APP_STORE_LISTING } from './appstore';
+import { APP_STORE_LISTING, DOWNLOAD_CHOOSER_URL, GOOGLE_PLAY_URL } from './appstore';
 import { isFree, stories } from './stories';
 
 // Shared facts for structured data, /llms.txt and the pages that state them.
@@ -14,6 +14,8 @@ export const SITE = {
   // The contact route the Support, Privacy and Terms pages give.
   tiktok: 'https://www.tiktok.com/@biblebedtimestories22',
   appStore: APP_STORE_LISTING,
+  googlePlay: GOOGLE_PLAY_URL,
+  downloadChooser: DOWNLOAD_CHOOSER_URL,
 };
 
 // Premium prices as set in App Store Connect. Apple shows the local price,
@@ -36,11 +38,6 @@ export const TRIAL_TEXT = '14\u2011day free trial';
 export const TRIAL_TERMS = `a ${TRIAL_TEXT} for eligible new subscribers, then £${PREMIUM.monthly.GBP} a month or £${PREMIUM.yearly.GBP} a year unless you cancel.`;
 export const TRIAL_NOTE = `${freeStoriesLead}. Premium has ${TRIAL_TERMS}`;
 
-// Pre-launch Android notice shown alongside the App Store link on desktop and
-// in place of the App Store button on Android phones (no Google Play badge).
-export const ANDROID_SOON_TEXT = 'On Android? Bible Bedtimes is coming soon to Google Play.';
-export const ANDROID_IOS_LINK_TEXT = 'Available now on iPhone and iPad';
-
 // A much larger app has a near-identical name; say plainly that it is a different one.
 export const NAME_NOTE = `${SITE.appName} is a different app from ‘Bedtime Bible’.`;
 
@@ -56,7 +53,7 @@ export const organization = {
   alternateName: SITE.alternateName,
   url: SITE.url,
   logo: { '@type': 'ImageObject', url: SITE.logo },
-  sameAs: [SITE.tiktok, SITE.appStore],
+  sameAs: [SITE.tiktok, SITE.appStore, SITE.googlePlay],
   contactPoint: {
     '@type': 'ContactPoint',
     contactType: 'customer support',

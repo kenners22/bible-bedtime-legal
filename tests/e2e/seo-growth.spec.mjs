@@ -75,7 +75,8 @@ test.describe('story pages', () => {
       }
       const ppids = [...new Set(storyLinks.map((u) => u.searchParams.get('ppid')))];
       expect(ppids, `${rel} ppid mismatch between button and post-sample bar`).toHaveLength(1);
-      expect(html, rel).toContain('>Listen in the app</a>');
+      expect(html, rel).toContain('data-store="apple"');
+      expect(html, rel).toContain('href="https://play.google.com/store/apps/details?id=uk.biblebedtime"');
 
       // Structured data: the audio story and its breadcrumb.
       const data = jsonLd(html);

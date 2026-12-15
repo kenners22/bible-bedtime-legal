@@ -1,7 +1,7 @@
 // Conversion and first-screen checks across all five landing pages (prayers,
 // sleep stories, verses, Psalms and home), the finished end-of-sample card,
-// pre-launch Android handling, Psalms playable chips, site-wide 14-day free
-// trial wording, build-time desktop QR codes, and title brand suffixes.
+// dual-store iOS & Android handling, Psalms playable chips, site-wide 14-day
+// free trial wording, build-time desktop QR codes, and title brand suffixes.
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import fs from 'node:fs';
@@ -14,8 +14,8 @@ const SAMPLE = 'http://127.0.0.1:18766';
 const TRIAL_TERMS =
   'a 14\u2011day free trial for eligible new subscribers, then £4.99 a month or £34.99 a year unless you cancel.';
 const TRIAL_NOTE = `Three stories stay free. Premium has ${TRIAL_TERMS}`;
-const ANDROID_SOON = 'On Android? Bible Bedtimes is coming soon to Google Play.';
-const ANDROID_IOS_LINK = 'Available now on iPhone and iPad';
+const PLAY_URL = 'https://play.google.com/store/apps/details?id=uk.biblebedtime';
+const CHOOSER_URL = 'https://biblebedtime.uk/download/';
 
 const IPHONE_UA =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
@@ -184,36 +184,52 @@ test.describe('all five landing pages: first screen on iPhone, Android and deskt
       await expect(player.locator('audio')).toHaveAttribute('preload', 'none');
       await expect(player.locator('audio')).not.toHaveAttribute('autoplay', /.*/);
 
-      const storeBtn = page.locator(`${item.storeScope} a.btn-gold.store-ios-btn`);
-      const trialNote = page.locator(`${item.trialScope} [data-trial-note]`);
-      await expect(storeBtn).toBeVisible();
-      await expect(trialNote).toBeVisible();
-      await expect(trialNote).toHaveText(TRIAL_NOTE);
-
-      // Quiet Android notice is hidden on iPhone.
-      await expect(page.locator(`${item.storeScope} [data-android-soon]`)).toBeHidden();
-      await expect(page.locator(`${item.storeScope} [data-android-ios-link]`)).toBeHidden();
+      // Integrated sticky header shows one-tap App Store on iPhone.
+      const headerApple = page.locator('header a.head-btn--ios');
+      await expect(headerApple).toBeVisible();
+      await expect(headerApple).toHaveText('App Store');
+      expect(new URL(await headerApple.getAttribute('href')).searchParams.get('ct')).toBe('site_header');
 
       const playerBox = await player.boundingBox();
-      const btnBox = await storeBtn.boundingBox();
-      const trialBox = await trialNote.boundingBox();
       expect(playerBox.y + playerBox.height, `${item.route} player bottom <= ${IPHONE_FOLD}`).toBeLessThanOrEqual(IPHONE_FOLD);
-      expect(btnBox.y + btnBox.height, `${item.route} button bottom <= ${IPHONE_FOLD}`).toBeLessThanOrEqual(IPHONE_FOLD);
-      expect(trialBox.y + trialBox.height, `${item.route} trial bottom <= ${IPHONE_FOLD}`).toBeLessThanOrEqual(IPHONE_FOLD);
-
-      const href = new URL(await storeBtn.getAttribute('href'));
-      expect(href.searchParams.get('pt')).toBe('128800181');
-      expect(href.searchParams.get('ct')).toBe(item.topCt);
-      expect(href.searchParams.get('ct').length).toBeLessThanOrEqual(30);
-      expect(href.searchParams.get('ppid')).toBe(item.ppid);
-      expect(href.searchParams.get('mt')).toBe('8');
 
       if (item.isGuide) {
+        const storeBtn = page.locator(`${item.storeScope} a[data-store="apple"]`);
+        const playBtn = page.locator(`${item.storeScope} a[data-store="play"]`);
+        const trialNote = page.locator(`${item.trialScope} [data-trial-note]`);
+        await expect(storeBtn).toBeVisible();
+        await expect(playBtn).toBeVisible();
+        await expect(playBtn).toHaveAttribute('href', PLAY_URL);
+        await expect(trialNote).toBeVisible();
+        await expect(trialNote).toHaveText(TRIAL_NOTE);
+
+        const btnBox = await storeBtn.boundingBox();
+        const trialBox = await trialNote.boundingBox();
+        expect(btnBox.y + btnBox.height, `${item.route} button bottom <= ${IPHONE_FOLD}`).toBeLessThanOrEqual(IPHONE_FOLD);
+        expect(trialBox.y + trialBox.height, `${item.route} trial bottom <= ${IPHONE_FOLD}`).toBeLessThanOrEqual(IPHONE_FOLD);
+
+        const href = new URL(await storeBtn.getAttribute('href'));
+        expect(href.searchParams.get('pt')).toBe('128800181');
+        expect(href.searchParams.get('ct')).toBe(item.topCt);
+        expect(href.searchParams.get('ct').length).toBeLessThanOrEqual(30);
+        expect(href.searchParams.get('ppid')).toBe(item.ppid);
+        expect(href.searchParams.get('mt')).toBe('8');
+
         // Bottom/inline app panel keeps the historical campaign token, separate from the first-screen _top token.
-        const panelHref = new URL(await page.locator('aside.app-panel a.btn-gold').getAttribute('href'));
+        const panelHref = new URL(await page.locator('aside.app-panel a[data-store="apple"]').getAttribute('href'));
         expect(panelHref.searchParams.get('ct')).toBe(item.ct);
         expect(panelHref.searchParams.get('ct')).not.toBe(item.topCt);
         expect(panelHref.searchParams.get('ppid')).toBe(item.ppid);
+        await expect(page.locator('aside.app-panel a[data-store="play"]')).toHaveAttribute('href', PLAY_URL);
+      } else {
+        // Home avoids duplicate stacked hero store buttons on phones; chooser link sits inside the fold.
+        await expect(page.locator(`${item.storeScope} a[data-store="apple"]`)).toBeHidden();
+        const routeLink = page.locator(`${item.trialScope} [data-open-store-picker]`);
+        await expect(routeLink).toBeVisible();
+        const routeBox = await routeLink.boundingBox();
+        expect(routeBox.y + routeBox.height, 'home chooser route <= fold').toBeLessThanOrEqual(IPHONE_FOLD);
+        expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThan(7600);
+        await expect(page.locator('main .final-cta [data-trial-note]')).toHaveText(TRIAL_NOTE);
       }
 
       // Pressing play fetches the shipped sample and plays; pressing again pauses.
@@ -228,45 +244,43 @@ test.describe('all five landing pages: first screen on iPhone, Android and deskt
       await context.close();
     });
 
-    test(`${item.route} shows the quiet coming-soon Android line (no Play badge) above the fold on Android 412x915`, async ({ browser }) => {
+    test(`${item.route} shows direct Google Play header CTA and no coming-soon copy on Android 412x915`, async ({ browser }) => {
       const context = await browser.newContext({ viewport: { width: 412, height: 915 }, userAgent: ANDROID_UA });
       const page = await context.newPage();
       await open(page, SHIPPED, item.route);
 
       const player = page.locator(item.playerSelector);
-      const androidSoon = page.locator(`${item.storeScope} [data-android-soon]`);
-      const iosLink = page.locator(`${item.storeScope} [data-android-ios-link]`);
-      const iosBtn = page.locator(`${item.storeScope} a.btn-gold.store-ios-btn`);
-      const trialNote = page.locator(`${item.trialScope} [data-trial-note]`);
-
+      const headerPlay = page.locator('header a.head-btn--android');
       await expect(player).toBeVisible();
-      await expect(androidSoon).toBeVisible();
-      await expect(androidSoon).toHaveText(ANDROID_SOON);
-      await expect(iosLink).toBeVisible();
-      await expect(iosLink).toHaveText(ANDROID_IOS_LINK);
-      await expect(iosBtn).toBeHidden();
-      await expect(trialNote).toBeVisible();
-
-      // No Google Play button, badge, or Play Store link anywhere on the page.
-      await expect(page.locator('a[href*="play.google.com"]')).toHaveCount(0);
-      await expect(page.locator('main')).not.toContainText(/Get it on Google Play/i);
+      await expect(headerPlay).toBeVisible();
+      await expect(headerPlay).toHaveText('Google Play');
+      await expect(headerPlay).toHaveAttribute('href', PLAY_URL);
+      await expect(page.locator('body')).not.toContainText(/coming soon/i);
 
       const playerBox = await player.boundingBox();
-      const soonBox = await androidSoon.boundingBox();
-      const iosLinkBox = await iosLink.boundingBox();
-      const trialBox = await trialNote.boundingBox();
-      expect(iosLinkBox.height, `${item.route} Android iPhone/iPad link >= 44px`).toBeGreaterThanOrEqual(44);
       expect(playerBox.y + playerBox.height, `${item.route} Android player <= ${ANDROID_FOLD}`).toBeLessThanOrEqual(ANDROID_FOLD);
-      expect(soonBox.y + soonBox.height, `${item.route} Android notice <= ${ANDROID_FOLD}`).toBeLessThanOrEqual(ANDROID_FOLD);
-      expect(iosLinkBox.y + iosLinkBox.height, `${item.route} Android iPhone link <= ${ANDROID_FOLD}`).toBeLessThanOrEqual(ANDROID_FOLD);
-      expect(trialBox.y + trialBox.height, `${item.route} Android trial <= ${ANDROID_FOLD}`).toBeLessThanOrEqual(ANDROID_FOLD);
 
-      const href = new URL(await iosLink.getAttribute('href'));
-      expect(href.searchParams.get('pt')).toBe('128800181');
-      expect(href.searchParams.get('ct')).toBe(item.topCt);
-      expect(href.searchParams.get('ct').length).toBeLessThanOrEqual(30);
-      expect(href.searchParams.get('ppid')).toBe(item.ppid);
-      expect(href.searchParams.get('mt')).toBe('8');
+      if (item.isGuide) {
+        const iosBtn = page.locator(`${item.storeScope} a[data-store="apple"]`);
+        const playBtn = page.locator(`${item.storeScope} a[data-store="play"]`);
+        const trialNote = page.locator(`${item.trialScope} [data-trial-note]`);
+        await expect(iosBtn).toBeVisible();
+        await expect(playBtn).toBeVisible();
+        await expect(playBtn).toHaveAttribute('href', PLAY_URL);
+        await expect(trialNote).toBeVisible();
+        expect((await playBtn.boundingBox()).y + (await playBtn.boundingBox()).height, `${item.route} Android Play btn <= ${ANDROID_FOLD}`).toBeLessThanOrEqual(ANDROID_FOLD);
+        expect((await trialNote.boundingBox()).y + (await trialNote.boundingBox()).height, `${item.route} Android trial <= ${ANDROID_FOLD}`).toBeLessThanOrEqual(ANDROID_FOLD);
+
+        const href = new URL(await iosBtn.getAttribute('href'));
+        expect(href.searchParams.get('pt')).toBe('128800181');
+        expect(href.searchParams.get('ct')).toBe(item.topCt);
+        expect(href.searchParams.get('ppid')).toBe(item.ppid);
+        expect(href.searchParams.get('mt')).toBe('8');
+      } else {
+        const routeLink = page.locator(`${item.trialScope} [data-open-store-picker]`);
+        await expect(routeLink).toBeVisible();
+        expect((await routeLink.boundingBox()).y + (await routeLink.boundingBox()).height).toBeLessThanOrEqual(ANDROID_FOLD);
+      }
 
       // Axe clean on Android view.
       const results = await new AxeBuilder({ page }).analyze();
@@ -275,7 +289,7 @@ test.describe('all five landing pages: first screen on iPhone, Android and deskt
       await context.close();
     });
 
-    test(`${item.route} keeps player, store button, Android line, trial line and QR above 800px on desktop 1280`, async ({ page }) => {
+    test(`${item.route} keeps player, both store buttons, trial line and QR above 800px on desktop 1280`, async ({ page }) => {
       await page.setViewportSize({ width: 1280, height: 800 });
       await open(page, SHIPPED, item.route);
 
@@ -287,22 +301,22 @@ test.describe('all five landing pages: first screen on iPhone, Android and deskt
       }
 
       const player = page.locator(item.playerSelector);
-      const storeBtn = page.locator(`${item.storeScope} a.btn-gold.store-ios-btn`);
-      const androidSoon = page.locator(`${item.storeScope} [data-android-soon]`);
+      const appleBtn = page.locator(`${item.storeScope} a[data-store="apple"]`);
+      const playBtn = page.locator(`${item.storeScope} a[data-store="play"]`);
       const trialNote = page.locator(`${item.trialScope} [data-trial-note]`);
       const qr = page.locator(`${item.trialScope} [data-qr]:not([data-sample-ended] [data-qr])`);
 
       await expect(player).toBeVisible();
-      await expect(storeBtn).toBeVisible();
-      await expect(androidSoon).toBeVisible();
-      await expect(androidSoon).toHaveText(ANDROID_SOON);
+      await expect(appleBtn).toBeVisible();
+      await expect(playBtn).toBeVisible();
+      await expect(playBtn).toHaveAttribute('href', PLAY_URL);
       await expect(trialNote).toBeVisible();
       await expect(qr).toBeVisible();
 
       for (const [label, loc] of [
         ['player', player],
-        ['store button', storeBtn],
-        ['Android line', androidSoon],
+        ['App Store button', appleBtn],
+        ['Google Play button', playBtn],
         ['trial line', trialNote],
         ['QR', qr],
       ]) {
@@ -370,8 +384,11 @@ test.describe('finished end-of-sample card on guides and home', () => {
       const position = await endedCard.evaluate((el) => getComputedStyle(el).position);
       expect(position).toBe('static');
 
-      const barLink = endedCard.locator('a.btn-gold');
-      await expect(barLink).toHaveText('Download on the App Store');
+      const barLink = endedCard.locator('a[data-store="apple"]');
+      const playLink = endedCard.locator('a[data-store="play"]');
+      await expect(barLink).toBeVisible();
+      await expect(playLink).toBeVisible();
+      await expect(playLink).toHaveAttribute('href', PLAY_URL);
       const href = new URL(await barLink.getAttribute('href'));
       expect(href.searchParams.get('pt')).toBe('128800181');
       expect(href.searchParams.get('ct')).toBe(`${item.ct}_end`);
@@ -418,11 +435,8 @@ test.describe('finished end-of-sample card on guides and home', () => {
 
     const endQr = endedCard.locator('[data-qr]');
     await expect(endQr).toBeVisible();
-    const qrUrl = new URL(await endQr.getAttribute('data-qr-link'));
-    expect(qrUrl.searchParams.get('ct')).toBe('site_guide_prayers_t_qr');
-    expect(qrUrl.searchParams.get('ct').length).toBeLessThanOrEqual(30);
-    expect(qrUrl.searchParams.get('ppid')).toBe('1d9bac35-aca3-441c-9731-674d291d9b08');
-    await expect(endedCard.locator('[data-android-soon]')).toBeVisible();
+    expect(await endQr.getAttribute('data-qr-link')).toBe(`${CHOOSER_URL}?ct=site_guide_prayers_t_qr`);
+    await expect(endedCard.locator('a[data-store="play"]')).toHaveAttribute('href', PLAY_URL);
 
     const dismissBtn = endedCard.locator('[data-sample-dismiss]');
     const dismissBox = await dismissBtn.boundingBox();
@@ -577,16 +591,15 @@ test.describe('honest 14-day free trial line beside every App Store button', () 
     for (const route of routes) {
       await open(page, SHIPPED, route);
       const check = await page.evaluate((expected) => {
-        const buttons = [...document.querySelectorAll('main a.btn-gold, main a.btn-outline')]
-          .filter((a) => !a.closest('[data-sample-ended]'))
-          .filter((a) => (a.getAttribute('href') || '').startsWith('https://apps.apple.com/app/apple-store/id6773492861'));
+        const buttons = [...document.querySelectorAll('main a[data-store="apple"], main a[data-store="play"]')]
+          .filter((a) => !a.closest('[data-sample-ended]'));
         return buttons.map((btn) => {
           const box = btn.closest('[data-app-cta]');
           const note = box?.querySelector('[data-trial-note]')?.textContent?.trim() ?? '';
           return { href: btn.getAttribute('href'), hasBox: Boolean(box), matches: note === expected };
         });
       }, TRIAL_NOTE);
-      expect(check.length, `${route} expected at least one resting main App Store button`).toBeGreaterThan(0);
+      expect(check.length, `${route} expected at least two resting main store links`).toBeGreaterThanOrEqual(2);
       for (const item of check) {
         expect(item.hasBox, `${route} ${item.href} missing data-app-cta`).toBe(true);
         expect(item.matches, `${route} ${item.href} missing matching data-trial-note`).toBe(true);
@@ -659,23 +672,18 @@ test.describe('laptop QR codes: built at build time, visible on desktop, hidden 
         expect((await svg.locator('path').getAttribute('d'))?.length ?? 0).toBeGreaterThan(200);
 
         const qrLink = await qr.getAttribute('data-qr-link');
-        const url = new URL(qrLink);
         const isEarly = await qr.evaluate((el) => Boolean(el.closest('[data-early-cta]')));
         const expectedQrCt = isEarly ? `${item.expectedCt}_t_qr` : `${item.expectedCt}_qr`;
-        expect(url.searchParams.get('pt')).toBe('128800181');
-        expect(url.searchParams.get('ct')).toBe(expectedQrCt);
-        expect(url.searchParams.get('ct').length).toBeLessThanOrEqual(30);
-        expect(url.searchParams.get('ppid')).toBe(item.expectedPpid);
-        expect(url.searchParams.get('mt')).toBe('8');
-        qrCts.push(url.searchParams.get('ct'));
+        expect(expectedQrCt.length).toBeLessThanOrEqual(30);
+        expect(qrLink).toBe(`${CHOOSER_URL}?ct=${expectedQrCt}`);
+        qrCts.push(expectedQrCt);
 
-        // Shares the adjacent button's store link and product page, with its own QR campaign token.
-        const siblingHref = await qr.evaluate((el) => el.closest('[data-app-cta]')?.querySelector('a.btn-gold')?.getAttribute('href'));
+        // Adjacent App Store button preserves its placement token and ppid.
+        const siblingHref = await qr.evaluate((el) => el.closest('[data-app-cta]')?.querySelector('a[data-store="apple"]')?.getAttribute('href'));
         const siblingUrl = new URL(siblingHref);
-        expect(url.origin + url.pathname).toBe(siblingUrl.origin + siblingUrl.pathname);
-        expect(url.searchParams.get('pt')).toBe(siblingUrl.searchParams.get('pt'));
-        expect(url.searchParams.get('ppid')).toBe(siblingUrl.searchParams.get('ppid'));
-        expect(url.searchParams.get('mt')).toBe(siblingUrl.searchParams.get('mt'));
+        expect(siblingUrl.searchParams.get('pt')).toBe('128800181');
+        expect(siblingUrl.searchParams.get('ppid')).toBe(item.expectedPpid);
+        expect(siblingUrl.searchParams.get('mt')).toBe('8');
         const expectedSiblingCt = isEarly ? `${item.expectedCt}_top` : item.expectedCt;
         expect(siblingUrl.searchParams.get('ct')).toBe(expectedSiblingCt);
       }

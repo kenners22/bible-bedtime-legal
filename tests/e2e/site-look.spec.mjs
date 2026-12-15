@@ -7,6 +7,12 @@ import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const dist = path.join(root, 'dist');
+const PLAY_URL = 'https://play.google.com/store/apps/details?id=uk.biblebedtime';
+const CHOOSER_URL = 'https://biblebedtime.uk/download/';
+const HEADER_APPLE_URL = 'https://apps.apple.com/app/apple-store/id6773492861?pt=128800181&ct=site_header&mt=8';
+const TRIAL_NOTE = 'Three stories stay free. Premium has a 14\u2011day free trial for eligible new subscribers, then £4.99 a month or £34.99 a year unless you cancel.';
+const IPHONE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+const ANDROID_UA = 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
 const catalog = JSON.parse(fs.readFileSync(path.join(root, 'src/data/catalog-snapshot.json'), 'utf8'));
 const read = (rel) => fs.readFileSync(path.join(dist, rel), 'utf8');
 const decode = (text) =>
@@ -58,12 +64,41 @@ test.describe('header', () => {
     await page.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; window.scrollTo(0, 2500); });
     const box = await page.locator('body > header').boundingBox();
     expect(box.y).toBe(0);
-    expect(Math.round((await page.locator('body > header > div').first().boundingBox()).height)).toBe(60);
-    await expect(page.locator('body > header a.btn-gold')).toBeInViewport();
-    await expect(page.locator('body > header a.btn-gold')).toHaveText('Get the app');
+    expect(Math.round((await page.locator('body > header > div').first().boundingBox()).height)).toBe(62);
+    const fallback = page.locator('body > header a.head-btn--fallback');
+    await expect(fallback).toBeInViewport();
+    await expect(fallback).toHaveText('Get the app');
+    await expect(fallback).toHaveAttribute('href', '/download/');
   });
 
-  test('the phone menu opens with the five links, and Escape closes it', async ({ page }) => {
+  test('the integrated sticky phone banner shows App Store on iPhone, Google Play on Android, and Get the app on unknown devices', async ({ browser }) => {
+    const cases = [
+      { ua: IPHONE_UA, width: 390, platform: 'ios', visible: '.head-btn--ios', label: 'App Store', href: HEADER_APPLE_URL },
+      { ua: ANDROID_UA, width: 390, platform: 'android', visible: '.head-btn--android', label: 'Google Play', href: PLAY_URL },
+      { ua: ANDROID_UA, width: 320, platform: 'android', visible: '.head-btn--android', label: 'Google Play', href: PLAY_URL },
+      { ua: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36', width: 390, platform: 'other', visible: '.head-btn--fallback', label: 'Get the app', href: '/download/' },
+    ];
+    for (const c of cases) {
+      const ctx = await browser.newContext({ viewport: { width: c.width, height: 844 }, userAgent: c.ua });
+      const page = await ctx.newPage();
+      await gotoLocal(page, '/');
+      expect(await page.evaluate(() => document.documentElement.dataset.platform), c.platform).toBe(c.platform);
+      const visibleBtns = page.locator('body > header .head-row > a.head-btn:visible');
+      await expect(visibleBtns, `${c.platform}@${c.width}`).toHaveCount(1);
+      const btn = page.locator(`body > header ${c.visible}`);
+      await expect(btn).toBeVisible();
+      await expect(btn).toHaveText(c.label);
+      await expect(btn).toHaveAttribute('href', c.href);
+      expect(Math.round((await btn.boundingBox()).height)).toBeGreaterThanOrEqual(44);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(overflow, `${c.platform}@${c.width} overflow`).toBeLessThanOrEqual(1);
+      await page.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; window.scrollTo(0, 1800); });
+      expect((await page.locator('body > header').boundingBox()).y, `${c.platform}@${c.width} sticky`).toBe(0);
+      await ctx.close();
+    }
+  });
+
+  test('the phone menu opens with the five links and both store buttons, and Escape closes it', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await gotoLocal(page, '/');
     const button = page.locator('body > header .menu-btn');
@@ -74,12 +109,14 @@ test.describe('header', () => {
     await button.click();
     await expect(button).toHaveAttribute('aria-expanded', 'true');
     await expect(menu).toBeVisible();
-    const links = menu.locator('a');
+    const links = menu.locator('ul a');
     await expect(links).toHaveText(['Bible Stories', 'Daily Scriptures', 'Devotionals', 'App', 'About']);
     expect(await links.evaluateAll((a) => a.map((l) => l.getAttribute('href')))).toEqual(['/bible-stories/', '/daily-scriptures/', '/devotionals/', '/download/', '/about/']);
-    for (const box of await links.evaluateAll((a) => a.map((l) => l.getBoundingClientRect().height))) expect(box).toBeGreaterThanOrEqual(52);
+    for (const box of await links.evaluateAll((a) => a.map((l) => l.getBoundingClientRect().height))) expect(box).toBeGreaterThanOrEqual(48);
+    await expect(menu.locator('.site-menu__stores a[data-store="apple"]')).toHaveAttribute('href', HEADER_APPLE_URL);
+    await expect(menu.locator('.site-menu__stores a[data-store="play"]')).toHaveAttribute('href', PLAY_URL);
     await expect(links.first()).toBeFocused();
-    await expect(page.locator('.menu-scrim')).toBeVisible();
+    await expect(page.locator('.header-scrim')).toBeVisible();
 
     await page.keyboard.press('Escape');
     await expect(button).toHaveAttribute('aria-expanded', 'false');
@@ -89,8 +126,73 @@ test.describe('header', () => {
     // It works from the keyboard too.
     await page.keyboard.press('Enter');
     await expect(menu).toBeVisible();
-    await page.locator('.menu-scrim').click({ position: { x: 20, y: 600 } });
+    await page.locator('.header-scrim').click({ position: { x: 20, y: 600 } });
     await expect(menu).toBeHidden();
+  });
+
+  test('the store picker opens from Get the app on desktop and unknown phones, and from inline chooser links on phones', async ({ browser }) => {
+    // Desktop
+    {
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+      const page = await ctx.newPage();
+      await gotoLocal(page, '/');
+      const toggle = page.locator('[data-store-picker-toggle]');
+      const picker = page.locator('#store-picker');
+      await expect(picker).toBeHidden();
+      await toggle.click();
+      await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      await expect(picker).toBeVisible();
+      await expect(picker.locator('#hdr-apple')).toHaveAttribute('href', HEADER_APPLE_URL);
+      await expect(picker.locator('#hdr-play')).toHaveAttribute('href', PLAY_URL);
+      await expect(picker.locator('[data-trial-note]')).toHaveText(TRIAL_NOTE);
+      await expect(picker.locator('a[href="/download/"]')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(picker).toBeHidden();
+      await expect(toggle).toBeFocused();
+      await ctx.close();
+    }
+    // iPhone inline route links preserve each page's placement campaign token; header trigger keeps site_header.
+    {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, userAgent: IPHONE_UA });
+      const page = await ctx.newPage();
+      for (const [route, expectedCt] of [
+        ['/', 'site_home_hero'],
+        ['/devotionals/', 'site_devotionals'],
+        ['/daily-scriptures/', 'site_daily_scriptures'],
+      ]) {
+        await gotoLocal(page, route);
+        const opener = page.locator('[data-open-store-picker]').first();
+        const picker = page.locator('#store-picker');
+        await expect(opener).toHaveAttribute('href', '/download/');
+        await opener.click();
+        await expect(picker).toBeVisible();
+        const pickerApple = new URL(await picker.locator('#hdr-apple').getAttribute('href'));
+        expect(pickerApple.searchParams.get('ct'), route).toBe(expectedCt);
+        await expect(picker.locator('#hdr-apple')).toHaveAttribute('data-ct', expectedCt);
+        await expect(picker.locator('#hdr-play')).toHaveAttribute('href', PLAY_URL);
+        // Sticky iPhone banner stays site_header.
+        await expect(page.locator('header a.head-btn--ios')).toHaveAttribute('href', HEADER_APPLE_URL);
+        await picker.locator('[data-store-picker-close]').click();
+        await expect(picker).toBeHidden();
+        // Reset back to site_header when closed.
+        await expect(picker.locator('#hdr-apple')).toHaveAttribute('href', HEADER_APPLE_URL);
+      }
+      await ctx.close();
+    }
+    // Unknown phone 390px: hero route uses site_home_hero while header Get the app keeps site_header.
+    {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, userAgent: 'Mozilla/5.0 (X11; Linux x86_64)' });
+      const page = await ctx.newPage();
+      await gotoLocal(page, '/');
+      await page.locator('[data-open-store-picker]').first().click();
+      expect(new URL(await page.locator('#hdr-apple').getAttribute('href')).searchParams.get('ct')).toBe('site_home_hero');
+      await page.locator('[data-store-picker-toggle]').click();
+      await expect(page.locator('#store-picker')).toBeVisible();
+      await expect(page.locator('#hdr-apple')).toHaveAttribute('href', HEADER_APPLE_URL);
+      await page.keyboard.press('Escape');
+      await expect(page.locator('#store-picker')).toBeHidden();
+      await ctx.close();
+    }
   });
 
   test('on a wide screen the five links are in the bar and there is no menu button', async ({ page }) => {
@@ -100,7 +202,7 @@ test.describe('header', () => {
     await expect(page.locator('body > header nav[aria-label="Primary"] a')).toHaveText(['Bible Stories', 'Daily Scriptures', 'Devotionals', 'App', 'About']);
     const bar = await page.locator('body > header > div').first().boundingBox();
     expect(Math.round(bar.height)).toBe(64);
-    const button = await page.locator('body > header a.btn-gold').boundingBox();
+    const button = await page.locator('body > header a.head-btn--fallback').boundingBox();
     expect(Math.round(button.height)).toBe(48);
   });
 
@@ -114,26 +216,40 @@ test.describe('header', () => {
 });
 
 test.describe('download buttons', () => {
-  test('every button to the app says one thing and goes straight to the App Store with a tag', () => {
-    const allowed = new Set(['Download on the App Store', 'Get the app', 'Listen in the app']);
+  test('every store button uses approved wording and goes to a verified store listing or the chooser', () => {
     for (const file of englishPages) {
       const html = fs.readFileSync(file, 'utf8');
       const rel = path.relative(dist, file);
       for (const m of html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)) {
         const attrs = m[1];
         const href = attrs.match(/href="([^"]+)"/)?.[1]?.replaceAll('&amp;', '&') ?? '';
-        const isButton = /class="[^"]*\bbtn-gold\b/.test(attrs);
-        const toOurApp = href.startsWith('https://apps.apple.com/app/apple-store/id6773492861');
-        if (!toOurApp) {
-          // A gold button never stands for the App Store while going somewhere else first.
-          if (isButton) expect(textOf(m[2]).trim(), `${rel} ${href}`).not.toMatch(/App Store|Get the app|Download/i);
+        const isGold = /class="[^"]*\bbtn-gold\b/.test(attrs);
+        const isPlayBtn = /class="[^"]*\bbtn-play\b/.test(attrs);
+        const toApple = href.startsWith('https://apps.apple.com/app/apple-store/id6773492861');
+        const toPlay = href === PLAY_URL;
+        const words = textOf(m[2]).trim();
+
+        if (isPlayBtn) {
+          expect(toPlay, `${rel} ${href}`).toBe(true);
+          expect(words, rel).toMatch(/Google Play/);
           continue;
         }
-        const words = textOf(m[2]).trim();
-        // Buttons say one thing; text links are either the comparison page's app name or the Android-only iPhone/iPad fallback.
-        if (/class="[^"]*\bbtn-(gold|outline)\b/.test(attrs)) expect(allowed.has(words), `${rel}: "${words}"`).toBe(true);
-        else if (/\bdata-android-ios-link\b/.test(attrs)) expect(words, rel).toBe('Available now on iPhone and iPad');
-        else expect(words, rel).toBe('Bible Bedtimes on the App Store');
+        if (toPlay) {
+          expect(words, rel).toMatch(/Google Play/);
+          continue;
+        }
+        if (!toApple) {
+          if (isGold) {
+            if (/\bdata-store-picker-toggle\b/.test(attrs)) {
+              expect(href, rel).toBe('/download/');
+              expect(words, rel).toBe('Get the app');
+            } else {
+              expect(words, `${rel} ${href}`).not.toMatch(/App Store|Google Play|Get the app|Download/i);
+            }
+          }
+          continue;
+        }
+        expect(words, `${rel}: "${words}"`).toMatch(/App Store/);
         expect(new URL(href).searchParams.get('ct'), `${rel} ${href}`).toMatch(/^site_[a-z0-9_]+$/);
       }
     }
@@ -171,6 +287,22 @@ test.describe('one cream card a page', () => {
     expect(html.match(/<aside class="panel app-panel/g)).toHaveLength(1);
   });
 
+  test('Devotionals and Daily Scriptures put a centred cream Scripture card right after the short intro on phones', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const route of ['/devotionals/', '/daily-scriptures/']) {
+      await gotoLocal(page, route);
+      const card = page.locator('.parchment-card.scripture-card');
+      await expect(card, route).toHaveCount(1);
+      await expect(card, route).toBeVisible();
+      const box = await card.boundingBox();
+      expect(box.y, `${route} card starts above 420px`).toBeLessThan(420);
+      expect(box.y + box.height, `${route} card finishes above 650px`).toBeLessThan(650);
+      expect(Math.abs((box.x + box.width / 2) - 195), `${route} card centred`).toBeLessThanOrEqual(2);
+      await expect(card.locator('.scripture-ornament')).toHaveCount(1);
+      await expect(page.locator('.desk-only-stores')).toBeHidden();
+    }
+  });
+
   test('no English page has more than one cream card', () => {
     for (const file of englishPages) {
       const html = fs.readFileSync(file, 'utf8');
@@ -191,7 +323,7 @@ test.describe('story pages', () => {
       expect(fs.statSync(path.join(dist, painting)).size, painting).toBeLessThan(125_000);
       expect(html, rel).toContain(`src="/assets/stories/${story.id}-blur-20261127.webp"`);
       expect(text, rel).toContain(`After you install: open Stories and choose ${story.title}.`);
-      if (story.access === 'free') expect(text, rel).toContain('One of three complete stories that are free in Bible Bedtimes for iPhone and iPad, with a sleep timer.');
+      if (story.access === 'free') expect(text, rel).toContain('One of three complete stories that are free in Bible Bedtimes for iPhone, iPad and Android, with a sleep timer.');
       else expect(text, rel).toContain('Free to download. You can play a 2-minute sample of this story first.');
       // Related stories show their paintings.
       const related = html.match(/<section aria-labelledby="related-heading"[\s\S]*?<\/section>/)[0];
@@ -244,20 +376,62 @@ test.describe('comparison page', () => {
 });
 
 test.describe('download page', () => {
-  test('it states the price and shows a scan code on a wide screen only', async ({ page }) => {
+  test('it shows both store buttons on all devices, states the price, and shows a chooser QR on wide screens only', async ({ browser }) => {
     const html = read('download/index.html');
-    expect(textOf(html)).toContain('Premium, when you want more £4.99 / $4.99 a month or £34.99 / $34.99 a year, each with a 14\u2011day free trial. Apple shows your local price before you subscribe.');
-    expect(decode(html.match(/data-link="([^"]+)"/)[1])).toBe('https://apps.apple.com/app/apple-store/id6773492861?pt=128800181&ct=site_download_qr&mt=8');
+    expect(textOf(html)).toContain('£4.99 / $4.99 a month or £34.99 / $34.99 a year, each with a 14\u2011day free trial. The App Store and Google Play show your local price and renewal terms before you subscribe.');
+    expect(decode(html.match(/data-link="([^"]+)"/)[1])).toBe(`${CHOOSER_URL}?ct=site_download_qr`);
 
-    await page.setViewportSize({ width: 1280, height: 900 });
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const page = await ctx.newPage();
     await gotoLocal(page, '/download/');
+    await expect(page.locator('#dl-top-apple')).toBeVisible();
+    await expect(page.locator('#dl-top-play')).toBeVisible();
+    await expect(page.locator('#dl-top-play')).toHaveAttribute('href', PLAY_URL);
+    // Ordinary /download/ keeps original per-placement tags.
+    expect(new URL(await page.locator('header a.head-btn--ios').getAttribute('href')).searchParams.get('ct')).toBe('site_header');
+    expect(new URL(await page.locator('#hdr-apple').getAttribute('href')).searchParams.get('ct')).toBe('site_header');
+    expect(new URL(await page.locator('#menu-apple').getAttribute('href')).searchParams.get('ct')).toBe('site_header');
+    expect(new URL(await page.locator('#dl-top-apple').getAttribute('href')).searchParams.get('ct')).toBe('site_download_top');
+    expect(new URL(await page.locator('#dl-bot-apple').getAttribute('href')).searchParams.get('ct')).toBe('site_download_bottom');
     const code = page.locator('.scan-card');
     await expect(code).toBeVisible();
-    await expect(code).toContainText('On a laptop? Scan this with your iPhone’s camera.');
+    await expect(code).toContainText('On a laptop? Scan with your iPhone or Android camera to open the two-store chooser.');
     await expect.poll(() => code.locator('img').evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
+
+    // Allowlisted ?ct= QR token updates ALL Apple choices on /download/ (banner, picker, menu, top, bottom).
+    for (const [ct, ppid] of [
+      ['site_home_hero_qr', null],
+      ['site_download_qr', null],
+      ['site_compare_qr', '1d9bac35-aca3-441c-9731-674d291d9b08'],
+      ['site_guide_prayers_qr', '1d9bac35-aca3-441c-9731-674d291d9b08'],
+    ]) {
+      await gotoLocal(page, `/download/?ct=${ct}`);
+      const appleHrefs = await page.locator('a[data-store="apple"], a[data-banner-store="apple"]').evaluateAll((els) => els.map((a) => a.getAttribute('href')));
+      expect(appleHrefs.length, ct).toBeGreaterThanOrEqual(6);
+      for (const raw of appleHrefs) {
+        const u = new URL(raw);
+        expect(u.searchParams.get('pt'), ct).toBe('128800181');
+        expect(u.searchParams.get('ct'), ct).toBe(ct);
+        expect(u.searchParams.get('ppid'), ct).toBe(ppid);
+        expect(u.searchParams.get('mt'), ct).toBe('8');
+      }
+      // Opening and closing the header picker preserves the QR scan token.
+      await page.locator('[data-store-picker-toggle]').click();
+      expect(new URL(await page.locator('#hdr-apple').getAttribute('href')).searchParams.get('ct')).toBe(ct);
+      await page.keyboard.press('Escape');
+      expect(new URL(await page.locator('#hdr-apple').getAttribute('href')).searchParams.get('ct')).toBe(ct);
+      await expect(page.locator('#dl-top-play')).toHaveAttribute('href', PLAY_URL);
+    }
+
+    await gotoLocal(page, '/download/?ct=evil_token');
+    expect(new URL(await page.locator('#dl-top-apple').getAttribute('href')).searchParams.get('ct')).toBe('site_download_top');
+    expect(new URL(await page.locator('header a.head-btn--ios').getAttribute('href')).searchParams.get('ct')).toBe('site_header');
 
     await page.setViewportSize({ width: 375, height: 812 });
     await expect(code).toBeHidden();
+    await expect(page.locator('#dl-top-apple')).toBeVisible();
+    await expect(page.locator('#dl-top-play')).toBeVisible();
+    await ctx.close();
   });
 });
 
@@ -267,7 +441,7 @@ test.describe('a page for a wrong address', () => {
     expect(html).toContain('<meta name="robots" content="noindex, follow">');
     expect(read('sitemap-0.xml')).not.toContain('404');
     await gotoLocal(page, '/404.html');
-    await expect(page.locator('.eyebrow').first()).toHaveText('Page not found');
+    await expect(page.locator('main .eyebrow').first()).toHaveText('Page not found');
     await expect(page.locator('h1')).toHaveText('This page isn’t here.');
     await expect(page.locator('main')).toContainText('The address may be old or mistyped.');
     await expect(page.locator('main a.btn-gold')).toHaveText('Go to the home page');
@@ -314,16 +488,33 @@ test.describe('after review', () => {
     });
   }
 
-  test('with JavaScript off, the five header links show on a phone', async ({ browser }) => {
+  test('with JavaScript off, the five header links show on a phone and both stores are reachable', async ({ browser }) => {
     const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
     const page = await context.newPage();
     await gotoLocal(page, '/');
-    const links = page.locator('#site-menu a');
+    const links = page.locator('#site-menu ul a');
     await expect(links).toHaveText(['Bible Stories', 'Daily Scriptures', 'Devotionals', 'App', 'About']);
     for (const link of await links.all()) await expect(link).toBeVisible();
+    await expect(page.locator('#site-menu .site-menu__stores a[data-store="apple"]')).toBeVisible();
+    await expect(page.locator('#site-menu .site-menu__stores a[data-store="play"]')).toBeVisible();
+    await expect(page.locator('body > header a.head-btn--fallback')).toBeVisible();
+    await expect(page.locator('body > header a.head-btn--fallback')).toHaveAttribute('href', '/download/');
     await expect(page.locator('body > header .menu-btn')).toBeHidden();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+
+    await gotoLocal(page, '/download/');
+    await expect(page.locator('#dl-top-apple')).toBeVisible();
+    await expect(page.locator('#dl-top-play')).toBeVisible();
     await context.close();
+  });
+
+  test('the home FAQ starts collapsed on phones and opens the first question on desktop', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await gotoLocal(page, '/');
+    expect(await page.locator('[data-faq-first]').getAttribute('open')).toBeNull();
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await gotoLocal(page, '/');
+    expect(await page.locator('[data-faq-first]').getAttribute('open')).not.toBeNull();
   });
 
   test('widening the window with the menu open keeps the focus in the header', async ({ page }) => {
@@ -358,12 +549,12 @@ test.describe('after review', () => {
     expect(html).toContain('<meta name="robots" content="noindex, follow">');
   });
 
-  test('the scan code script holds the same App Store link the download page builds', () => {
+  test('the scan code script holds the two-store chooser link the download page uses', () => {
     const script = fs.readFileSync(path.join(root, 'scripts/download-qr.sh'), 'utf8');
     const fromScript = script.match(/^url='([^']+)'$/m)[1];
     const fromPage = decode(read('download/index.html').match(/data-link="([^"]+)"/)[1]);
-    expect(fromScript).toBe(fromPage);
-    expect(new URL(fromScript).searchParams.get('ct')).toBe('site_download_qr');
+    expect(fromScript).toBe(`${CHOOSER_URL}?ct=site_download_qr`);
+    expect(fromPage).toBe(`${CHOOSER_URL}?ct=site_download_qr`);
   });
 });
 

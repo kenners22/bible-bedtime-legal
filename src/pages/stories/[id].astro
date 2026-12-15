@@ -4,6 +4,7 @@ import Header from '../../components/Header.astro';
 import Footer from '../../components/Footer.astro';
 import Verse from '../../components/Verse.astro';
 import SamplePlayer from '../../components/SamplePlayer.astro';
+import StorePair from '../../components/StorePair.astro';
 import { sampleFor } from '../../lib/samples';
 import { appStoreLink } from '../../lib/appstore';
 import { ORGANIZATION_ID, SITE, TRIAL_NOTE, abs } from '../../lib/site';
@@ -67,7 +68,7 @@ const jsonLd = [
     keywords: storyThemes.join(', ') || undefined,
     image: abs('/assets/og-app-20260918.jpg'),
     publisher: { '@type': 'Organization', '@id': ORGANIZATION_ID, name: SITE.name, url: SITE.url },
-    potentialAction: { '@type': 'ListenAction', target: SITE.appStore },
+    potentialAction: { '@type': 'ListenAction', target: [SITE.appStore, SITE.googlePlay] },
   },
   {
     '@context': 'https://schema.org',
@@ -119,8 +120,8 @@ const jsonLd = [
         </div>
 
         <div class="story-cta" data-app-cta>
-          <div class="story-b mt-[26px] sm:mt-7 flex flex-col sm:flex-row sm:flex-wrap gap-3 sm:gap-[14px]">
-            <a href={listen} class="btn-gold">Listen in the app</a>
+          <div class="story-b mt-[26px] sm:mt-7 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 sm:gap-[12px]">
+            <StorePair appUrl={listen} desktopRow />
             <a href="/stories/" class="btn-outline">All stories</a>
           </div>
 
@@ -143,7 +144,7 @@ const jsonLd = [
         <div class="story-p">
           <p class="mt-4 small text-cream/[0.82]">
             {free
-              ? 'One of three complete stories that are free in Bible Bedtimes for iPhone and iPad, with a sleep timer.'
+              ? 'One of three complete stories that are free in Bible Bedtimes for iPhone, iPad and Android, with a sleep timer.'
               : 'Free to download. You can play a 2-minute sample of this story first.'}
           </p>
           <p class="story-find mt-2 pt-3 border-t border-cream/[0.12] small text-cream/[0.82]">After you install: open Stories and choose {story.title}.</p>

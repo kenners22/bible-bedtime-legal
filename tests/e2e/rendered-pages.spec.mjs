@@ -8,6 +8,8 @@ import { chromium } from 'playwright';
 const root = path.resolve(import.meta.dirname, '../..');
 const baselineDir = path.join(root, 'tests/baseline');
 const localOrigin = 'http://127.0.0.1:18765';
+const PLAY_URL = 'https://play.google.com/store/apps/details?id=uk.biblebedtime';
+const HEADER_APPLE_URL = 'https://apps.apple.com/app/apple-store/id6773492861?pt=128800181&ct=site_header&mt=8';
 
 const astroRoutes = [
   '/',
@@ -92,17 +94,29 @@ test.describe('rendered pages', () => {
   }
 
   for (const viewport of [{ width: 375, height: 812 }, { width: 1280, height: 900 }]) {
-    test(`home hero shows the App Store CTA above the fold and real app screens at ${viewport.width}px`, async ({ page }) => {
+    test(`home hero shows the store action above the fold and real app screens at ${viewport.width}px`, async ({ page }) => {
       await page.setViewportSize(viewport);
       await gotoLocal(page, '/');
 
-      const cta = page.locator('main a[href^="https://apps.apple.com/app/apple-store/id6773492861?pt=128800181"]').first();
-      const ctaBox = await cta.boundingBox();
-      expect(ctaBox.y + ctaBox.height).toBeLessThanOrEqual(viewport.height);
-
-      const phone = page.locator('.hero-phones img[src="/assets/app/app-tonight-20261204.webp"]');
-      await expect(phone).toBeVisible();
-      expect(await phone.evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
+      if (viewport.width < 1024) {
+        const headerBtn = page.locator('body > header a.head-btn--fallback');
+        await expect(headerBtn).toBeVisible();
+        const routeLink = page.locator('[data-open-store-picker]').first();
+        await expect(routeLink).toBeVisible();
+        expect((await routeLink.boundingBox()).y + (await routeLink.boundingBox()).height).toBeLessThanOrEqual(viewport.height);
+        const phone = page.locator('.hero-phone-mobile img[src="/assets/app/app-tonight-20261204.webp"]');
+        await expect(phone).toBeVisible();
+        expect(await phone.evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
+      } else {
+        const appleCta = page.locator('main #hero-apple');
+        const playCta = page.locator('main #hero-play');
+        await expect(appleCta).toBeVisible();
+        await expect(playCta).toBeVisible();
+        expect((await appleCta.boundingBox()).y + (await appleCta.boundingBox()).height).toBeLessThanOrEqual(viewport.height);
+        const phone = page.locator('.hero-phones-desktop img[src="/assets/app/app-tonight-20261204.webp"]');
+        await expect(phone).toBeVisible();
+        expect(await phone.evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
+      }
     });
   }
 
@@ -127,12 +141,15 @@ test.describe('rendered pages', () => {
       await gotoLocal(page, route);
       snapshots.push({
         route,
-        header: await page.locator('body > header').evaluate((element) => element.innerHTML.replace(/\s+/g, ' ').trim()),
+        header: await page.locator('body > header').evaluate((element) =>
+          element.innerHTML.replace(/\s+aria-current="page"/g, '').replace(/\s+/g, ' ').trim()),
         footer: await page.locator('body > footer').evaluate((element) => element.innerHTML.replace(/\s+/g, ' ').trim()),
         logo: await page.locator('body > header img').first().getAttribute('src'),
         name: await page.locator('body > header .brand-name').textContent(),
         navLinks: await page.locator('body > header nav[aria-label="Primary"] a').evaluateAll((links) => links.map((link) => link.getAttribute('href'))),
-        startFreeHref: await page.locator('body > header > div > a.btn-gold').getAttribute('href'),
+        fallbackHref: await page.locator('body > header > div > a.head-btn--fallback').getAttribute('href'),
+        iosHref: await page.locator('body > header > div > a.head-btn--ios').getAttribute('href'),
+        androidHref: await page.locator('body > header > div > a.head-btn--android').getAttribute('href'),
       });
     }
 
@@ -148,7 +165,9 @@ test.describe('rendered pages', () => {
         '/download/',
         '/about/',
       ]);
-      expect(snapshot.startFreeHref, snapshot.route).toBe('https://apps.apple.com/app/apple-store/id6773492861?pt=128800181&ct=site_header&mt=8');
+      expect(snapshot.fallbackHref, snapshot.route).toBe('/download/');
+      expect(snapshot.iosHref, snapshot.route).toBe(HEADER_APPLE_URL);
+      expect(snapshot.androidHref, snapshot.route).toBe(PLAY_URL);
     }
   });
 
@@ -160,6 +179,25 @@ test.describe('rendered pages', () => {
         violation.impact === 'serious' || violation.impact === 'critical'
       ));
       expect(blocking).toEqual([]);
+    });
+  }
+
+  for (const route of ['/', '/download/', '/devotionals/', '/daily-scriptures/']) {
+    test(`${route} has no serious or critical axe violations at 390px`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await gotoLocal(page, route);
+      const results = await new AxeBuilder({ page }).analyze();
+      const blocking = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+      expect(blocking).toEqual([]);
+      if (route === '/') {
+        await page.locator('[data-open-store-picker]').first().click();
+        const pickerResults = await new AxeBuilder({ page }).analyze();
+        expect(pickerResults.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
+        await page.keyboard.press('Escape');
+        await page.locator('.menu-btn').click();
+        const menuResults = await new AxeBuilder({ page }).analyze();
+        expect(menuResults.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
+      }
     });
   }
 });
@@ -181,6 +219,7 @@ test.describe.serial('lighthouse desktop audits', () => {
           output: 'json',
           logLevel: 'error',
           onlyCategories: ['accessibility', 'performance'],
+          blockedUrlPatterns: ['*://static.cloudflareinsights.com/*'],
           formFactor: 'desktop',
           screenEmulation: {
             mobile: false,

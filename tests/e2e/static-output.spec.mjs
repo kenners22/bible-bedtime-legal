@@ -227,7 +227,7 @@ test.describe('static output contract', () => {
       return [...footer.matchAll(/href="(\/privacy\/[^"]*)"/g)].map((m) => m[1]);
     };
     for (const rel of ['index.html', 'terms/index.html', 'privacy/index.html', 'privacy/bible-bedtimes-android/index.html', 'privacy/bible-bedtimes-ios/index.html']) {
-      expect(footerPrivacy(rel), rel).toEqual(['/privacy/bible-bedtimes-ios/']);
+      expect(footerPrivacy(rel), rel).toEqual(['/privacy/']);
     }
     expect(footerPrivacy('privacy/bible-bedtime-espanol-ios/index.html')).toEqual(['/privacy/bible-bedtime-espanol-ios/']);
   });
@@ -288,24 +288,29 @@ test.describe('static output contract', () => {
     }
   });
 
-  test('English app acquisition links point to the verified iOS listing while legacy /app remains intact', () => {
+  test('English app acquisition links point to verified iOS and Android listings while legacy /app remains intact', () => {
     const listing = 'https://apps.apple.com/app/apple-store/id6773492861?pt=128800181';
+    const playListing = 'https://play.google.com/store/apps/details?id=uk.biblebedtime';
     const home = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
     const download = fs.readFileSync(path.join(dist, 'download/index.html'), 'utf8');
+    const downloadMain = download.match(/<main[\s\S]*<\/main>/)[0];
     const legacy = fs.readFileSync(path.join(dist, 'app/index.html'), 'utf8');
     const spanishPrivacy = fs.readFileSync(path.join(dist, 'privacy/bible-bedtime-espanol-ios/index.html'), 'utf8');
 
     expect(home).toContain(listing);
+    expect(home).toContain(playListing);
     expect(home).toContain('href="/download/"');
     expect(download).toContain(listing);
+    expect(download).toContain(playListing);
     expect(download).toContain('Three complete stories');
-    expect(download).not.toMatch(/Android|5-star/i);
-    // Both App Store buttons carry the shared trial line, and Premium repeats the 14-day free trial.
-    expect(download.match(/14\u2011day free trial/gi)).toHaveLength(3);
-    expect(download).toContain('£4.99 / $4.99 a month or £34.99 / $34.99 a year, each with a 14\u2011day free trial. Apple shows your local price before you subscribe.');
+    expect(download).not.toMatch(/5-star|coming soon/i);
+    // Both chooser blocks carry the shared trial line, and Optional Premium repeats the 14-day free trial.
+    expect(downloadMain.match(/14\u2011day free trial/gi)).toHaveLength(3);
+    expect(downloadMain).toContain('£4.99 / $4.99 a month or £34.99 / $34.99 a year, each with a 14\u2011day free trial. The App Store and Google Play show your local price and renewal terms before you subscribe.');
     expect(download).not.toContain('mzstatic.com');
     expect(legacy).toContain('Open TikTok');
     expect(spanishPrivacy).toContain('Empieza gratis');
+    expect(spanishPrivacy).not.toContain(playListing);
   });
 
   test('every English App Store link is a tracked campaign link with a placement token', () => {
@@ -333,8 +338,14 @@ test.describe('static output contract', () => {
     for (const ct of [
       'site_header',
       'site_home_hero',
+      'site_home_gallery',
       'site_home_final',
       'site_download_top',
+      'site_download_bottom',
+      'site_devotionals',
+      'site_daily_scriptures',
+      'site_bible_stories',
+      'site_about',
       'site_guide_sleep_stories',
       'site_guide_sleep_stories_top',
       'site_guide_verses_sleep',
@@ -347,6 +358,17 @@ test.describe('static output contract', () => {
       'site_kids',
     ]) {
       expect(campaigns.has(ct), ct).toBe(true);
+    }
+
+    const playListing = 'https://play.google.com/store/apps/details?id=uk.biblebedtime';
+    for (const filePath of htmlFiles) {
+      if (filePath.endsWith(path.join('childrens-stories', 'index.html'))) continue;
+      const html = fs.readFileSync(filePath, 'utf8');
+      const playHrefs = [...html.matchAll(/href="(https:\/\/play\.google\.com\/[^"]+)"/g)].map((m) => m[1].replaceAll('&amp;', '&'));
+      const downloadHrefs = playHrefs.filter((href) => !href.includes('/store/account/subscriptions'));
+      expect(downloadHrefs.length, `${filePath} missing Google Play link`).toBeGreaterThan(0);
+      for (const href of downloadHrefs) expect(href, filePath).toBe(playListing);
+      expect(html, `${filePath} stale coming soon text`).not.toMatch(/coming soon/i);
     }
   });
 
@@ -373,10 +395,9 @@ test.describe('static output contract', () => {
     expect(verses).toContain('I will both lay me down in peace, and sleep: for thou, LORD, only makest me dwell in safety.');
     const stories = fs.readFileSync(path.join(dist, 'bible-sleep-stories/index.html'), 'utf8');
     expect(stories).toContain('Genesis — Creation and Eden');
-    expect(stories).not.toMatch(/5-star/i);
-    expect(stories).toContain('On Android? Bible Bedtimes is coming soon to Google Play.');
-    expect(stories).not.toContain('play.google.com');
-    expect(stories).not.toMatch(/Get it on Google Play/i);
+    expect(stories).not.toMatch(/5-star|coming soon/i);
+    expect(stories).toContain('https://play.google.com/store/apps/details?id=uk.biblebedtime');
+    expect(stories).toContain('Get it on Google Play');
     expect(stories).toContain('Three stories stay free. Premium has a 14\u2011day free trial for eligible new subscribers, then £4.99 a month or £34.99 a year unless you cancel.');
   });
 
@@ -404,8 +425,9 @@ test.describe('static output contract', () => {
       .filter((url) => url.startsWith('https://biblebedtime.uk/'))
       .filter((url) => !distPathForHref(new URL(url).pathname));
     expect(missing).toEqual([]);
-    expect(text).not.toMatch(/5-star/i);
-    expect(text.split('## About and help')[0]).not.toMatch(/Android/i);
+    expect(text).not.toMatch(/5-star|coming soon/i);
+    expect(text).toContain('for iPhone, iPad and Android');
+    expect(text).toContain('(https://play.google.com/store/apps/details?id=uk.biblebedtime)');
     expect(text).toContain('Bible Bedtimes is a different app from ‘Bedtime Bible’.');
     expect(text).toContain('£4.99 / $4.99 a month or £34.99 / $34.99 a year, each with a 14-day free trial');
     expect(text).not.toContain('\u2011');
@@ -433,6 +455,9 @@ test.describe('static output contract', () => {
       expect(item.alternateName, type).toEqual(['Bible Bedtime', 'biblebedtime.uk']);
     }
     const app = home.find((d) => d['@type'] === 'MobileApplication');
+    expect(app.operatingSystem).toBe('iOS, iPadOS, Android');
+    expect(app.installUrl).toContain('https://play.google.com/store/apps/details?id=uk.biblebedtime');
+    expect(app.sameAs).toContain('https://play.google.com/store/apps/details?id=uk.biblebedtime');
     expect(app.contentRating).toBe('4+');
     expect(app.aggregateRating).toBeUndefined();
     expect(app.featureList.length).toBeGreaterThan(3);
@@ -448,6 +473,7 @@ test.describe('static output contract', () => {
     const about = jsonLd('about/index.html').find((d) => d['@type'] === 'AboutPage');
     expect(about?.mainEntity?.['@type']).toBe('Organization');
     expect(about?.mainEntity?.sameAs).toContain('https://apps.apple.com/gb/app/bible-bedtimes/id6773492861');
+    expect(about?.mainEntity?.sameAs).toContain('https://play.google.com/store/apps/details?id=uk.biblebedtime');
   });
 
   test('sitemap lastmod, when present, is a real past date', () => {
@@ -477,7 +503,7 @@ test.describe('static output contract', () => {
 
   test('Daily Scriptures shows an app-sourced sample, not a fabricated live verse', () => {
     const html = fs.readFileSync(path.join(dist, 'daily-scriptures/index.html'), 'utf8');
-    expect(html).toContain('A sample from the app');
+    expect(html).toContain('Sample passage · Psalm 23:1');
     expect(html).toContain('Psalm 23:1');
     expect(html).toContain('The LORD is my shepherd; I shall not want.');
     expect(html).toContain('This is an example, not today’s live passage.');

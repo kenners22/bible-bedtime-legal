@@ -1,18 +1,19 @@
 ---
-import { appStoreLink } from '../lib/appstore';
+import { appStoreLink, downloadQrLink } from '../lib/appstore';
 import { sampleFor } from '../lib/samples';
-import { ANDROID_IOS_LINK_TEXT, ANDROID_SOON_TEXT, TRIAL_NOTE } from '../lib/site';
+import { TRIAL_NOTE } from '../lib/site';
 import { isFree, minutes, stories } from '../lib/stories';
 import QrCode from './QrCode.astro';
 import SamplePlayer from './SamplePlayer.astro';
+import StorePair from './StorePair.astro';
 
 const appStore = appStoreLink('site_home_hero');
-const qrUrl = appStoreLink('site_home_hero_qr');
+const qrUrl = downloadQrLink('site_home_hero_qr');
 const endUrl = appStoreLink('site_home_hero_end');
 const story = stories.find((s) => s.id === 'genesis-creation-and-eden');
 const sample = sampleFor('genesis-creation-and-eden');
 ---
-<section class="relative isolate overflow-hidden">
+<section class="hero relative isolate overflow-hidden bg-night-deep">
   <picture>
     <source media="(max-width: 767px)" srcset="/assets/app/hero-shepherd-dusk-900.webp" />
     <img
@@ -24,79 +25,91 @@ const sample = sampleFor('genesis-creation-and-eden');
       class="absolute inset-0 -z-20 h-full w-full object-cover object-[35%_50%]"
     />
   </picture>
-  <!-- Night-navy wash, as on the App Store screenshots: art glows through at the top, settles into the app navy. -->
   <div aria-hidden="true" class="hero-wash absolute inset-0 -z-10"></div>
 
-  <div class="wrap pt-5 pb-10 md:pt-14 lg:pt-[56px] lg:pb-20 grid gap-8 lg:gap-12 lg:grid-cols-[1.2fr_0.8fr] items-center">
+  <div class="wrap hero__inner">
     <div>
-      <p class="eyebrow">Bible Bedtimes · Christian sleep app for iPhone and iPad</p>
-      <h1 class="mt-2.5 sm:mt-4 font-serif font-medium leading-[1.02] text-[44px] sm:text-[64px] lg:text-[74px] max-w-[640px]">
+      <p class="eyebrow">
+        <span class="hero__lead-mob">Christian sleep app</span>
+        <span class="hero__lead-desk">Bible Bedtimes · Christian sleep app for iOS &amp; Android</span>
+      </p>
+      <h1 class="hero__h1">
         A calmer way<br />
         <span class="text-gold-light">to end the day.</span>
       </h1>
-      <p class="lead mt-2.5 sm:mt-5 max-w-[34em]">
-        Bible Bedtimes is a Christian sleep app of calm Bible stories read aloud, with tonight’s Scripture passage and a gentle Daily Teaching, together in one quiet app.
+      <p class="lead hero__lead">
+        <span class="hero__lead-mob">Calm Bible stories read aloud, tonight’s Scripture, and a gentle Daily Teaching.</span>
+        <span class="hero__lead-desk">Bible Bedtimes is a Christian sleep app of calm Bible stories read aloud, with tonight’s Scripture passage and a gentle Daily Teaching, together in one quiet app.</span>
       </p>
-      <div class="hero-cta-wrap mt-4 sm:mt-6" data-app-cta data-hero-cta>
-        <div class="hero-store-stack flex flex-col gap-2" data-hero-early-btns>
-          <div class="flex flex-col sm:flex-row sm:flex-wrap gap-2.5 sm:gap-[14px]">
-            <a href={appStore} class="btn-gold store-ios-btn">Download on the App Store</a>
-            <a href="#inside" class="btn-outline">See inside the app</a>
-          </div>
-          <div class="hero-android-block flex-col items-start">
-            <p class="store-soon small text-cream/[0.82]" data-android-soon>{ANDROID_SOON_TEXT}</p>
-            <a
-              href={appStore}
-              class="store-android-only items-center min-h-[44px] small font-medium text-gold-light underline underline-offset-[3px] hover:text-gold"
-              data-android-ios-link
-            >{ANDROID_IOS_LINK_TEXT}</a>
-          </div>
+
+      <div class="hero__cta" data-app-cta data-hero-cta>
+        <div class="desk-only-stores" data-hero-early-btns>
+          <StorePair appUrl={appStore} desktopRow idPrefix="hero" />
         </div>
 
         {sample && story && (
-          <div class="mt-2.5 sm:mt-3.5 max-w-[520px]">
+          <div class="hero__sample max-w-[520px]">
             <SamplePlayer
               sample={sample}
               title={story.title}
               heading={`Hear two minutes: ${story.title}`}
+              mobileHeading="Hear two minutes: Genesis"
               free={isFree(story)}
               totalMinutes={minutes(story)}
               appUrl={endUrl}
               qrUrl={qrUrl}
               slim
-              androidSoon
             />
           </div>
         )}
 
-        <div class="mt-2.5 sm:mt-4 flex flex-col lg:flex-row lg:items-center gap-3 lg:gap-5" data-hero-early-foot>
-          <div class="min-w-0">
-            <p class="small text-cream/[0.82]" data-trial-note>{TRIAL_NOTE}</p>
-            <ul class="mt-2 sm:mt-3 flex flex-wrap gap-x-[20px] gap-y-1.5 small text-cream/75">
-              <li class="flex items-center gap-2"><span aria-hidden="true" class="h-[7px] w-[7px] rounded-full bg-gold"></span>Free to download</li>
-              <li class="flex items-center gap-2"><span aria-hidden="true" class="h-[7px] w-[7px] rounded-full bg-gold"></span>Sleep timer included</li>
+        <div class="hero__foot" data-hero-early-foot>
+          <div class="hero__foot-text">
+            <p class="trial-note hero__trial desk-only-trial" data-trial-note>{TRIAL_NOTE}</p>
+            <p class="mob-store-route mt-1">
+              <span>Need the other store?</span>
+              <a href="/download/" data-open-store-picker data-picker-apple={appStore} data-picker-ct="site_home_hero">App Store &amp; Google Play →</a>
+            </p>
+            <ul class="hero__bullets">
+              <li><span class="dot" aria-hidden="true"></span>Free to download</li>
+              <li><span class="dot" aria-hidden="true"></span>Sleep timer included</li>
+              <li><a href="#inside" class="inline tap-line -my-2.5">See inside ↓</a></li>
             </ul>
           </div>
-          <QrCode url={qrUrl} compact caption="Scan on iPhone" class="shrink-0" />
+          <QrCode
+            url={qrUrl}
+            compact
+            caption="Scan for iOS or Android"
+            ariaLabel="QR code for biblebedtime.uk/download/ two-store chooser"
+            class="shrink-0"
+          />
         </div>
       </div>
     </div>
 
-    <div class="hero-phones relative mx-auto w-full max-w-[360px] sm:max-w-[460px] h-[470px] sm:h-[560px]">
+    <div class="hero-phone-mobile">
+      <img
+        src="/assets/app/app-tonight-20261204.webp"
+        alt="Bible Bedtimes Tonight screen with tonight’s Scripture card and Genesis — Creation and Eden"
+        width="460"
+        height="976"
+      />
+    </div>
+    <div class="hero-phones-desktop">
       <img
         src="/assets/app/app-daily-scripture-20261204.webp"
         alt="Bible Bedtimes Daily Scripture screen with tonight’s King James passage and teaching"
         width="460"
         height="976"
         fetchpriority="low"
-        class="absolute right-0 top-[46px] w-[60%] rotate-[4deg]"
+        class="p-back"
       />
       <img
         src="/assets/app/app-tonight-20261204.webp"
         alt="Bible Bedtimes Tonight screen with tonight’s Scripture card and Genesis — Creation and Eden"
         width="460"
         height="976"
-        class="absolute left-0 top-0 w-[64%] -rotate-[3deg]"
+        class="p-front"
       />
     </div>
   </div>
@@ -104,28 +117,112 @@ const sample = sampleFor('genesis-creation-and-eden');
 
 <style>
   .hero-wash {
-    background:
-      linear-gradient(90deg, rgba(7, 20, 38, 0.94) 0%, rgba(7, 20, 38, 0.78) 45%, rgba(7, 20, 38, 0.55) 100%),
-      linear-gradient(180deg, rgba(7, 20, 38, 0) 55%, #0B1F36 100%);
+    background: linear-gradient(180deg, rgba(7, 20, 38, 0.86) 0%, rgba(7, 20, 38, 0.72) 48%, rgba(7, 20, 38, 0.9) 82%, #071426 100%);
   }
-  .hero-phones img {
-    filter: drop-shadow(0 30px 40px rgba(0, 0, 0, 0.5));
+  .hero__inner {
+    padding-top: 16px;
+    padding-bottom: 0;
+    display: grid;
+    gap: 10px;
+    align-items: center;
+  }
+  .hero__h1 {
+    margin-top: 8px;
+    font-family: 'Cormorant Garamond', 'Cormorant Fallback', Georgia, serif;
+    font-weight: 500;
+    font-size: 44px;
+    line-height: 1.01;
+    color: #F8F3E8;
+    max-width: 640px;
+  }
+  .hero__lead {
+    margin-top: 10px;
+    max-width: 34em;
+    font-size: 16px;
+    line-height: 1.46;
+  }
+  .hero__lead-desk { display: none; }
+  .hero__cta { margin-top: 14px; }
+  .hero__sample { margin-top: 0; }
+  .hero__trial { margin-top: 12px; max-width: 44ch; }
+  .hero__bullets { display: none; }
+  .hero-phone-mobile {
+    display: flex;
+    justify-content: center;
+    max-height: 468px;
+    overflow: hidden;
+    margin-top: 2px;
+  }
+  .hero-phone-mobile img {
+    width: 244px;
+    height: auto;
+    align-self: flex-start;
+    filter: drop-shadow(0 18px 34px rgba(0, 0, 0, 0.55));
+  }
+  .hero-phones-desktop { display: none; }
+
+  @media (min-width: 640px) {
+    .hero__h1 { font-size: 62px; margin-top: 14px; }
+    .hero__lead { font-size: 20px; line-height: 1.58; }
+    .hero__inner { padding-top: 40px; padding-bottom: 40px; gap: 32px; }
+    .hero-phone-mobile { max-height: 460px; }
+    .hero-phone-mobile img { width: 290px; }
+  }
+  @media (min-width: 1024px) {
+    .hero-wash {
+      background:
+        linear-gradient(90deg, rgba(7, 20, 38, 0.94) 0%, rgba(7, 20, 38, 0.78) 45%, rgba(7, 20, 38, 0.55) 100%),
+        linear-gradient(180deg, rgba(7, 20, 38, 0) 55%, #0B1F36 100%);
+    }
+    .hero__inner {
+      padding-top: 52px;
+      padding-bottom: 64px;
+      grid-template-columns: 1.18fr 0.82fr;
+      gap: 44px;
+    }
+    .hero__h1 { font-size: 74px; margin-top: 16px; }
+    .hero__lead { margin-top: 18px; }
+    .hero__lead-mob { display: none; }
+    .hero__lead-desk { display: inline; }
+    .hero__cta { margin-top: 22px; }
+    .hero__sample { margin-top: 14px; }
+    .hero__foot {
+      margin-top: 16px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+    .hero__foot-text { min-width: 0; flex: 1; }
+    .hero__trial { margin-top: 0; font-size: 14.5px; max-width: 42ch; }
+    .hero__bullets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      margin-top: 10px;
+      font-size: 14.5px;
+      color: rgba(248, 243, 232, 0.78);
+    }
+    .hero__bullets li { display: flex; align-items: center; gap: 8px; }
+    .hero__bullets .dot { width: 7px; height: 7px; border-radius: 9999px; background: #D7A84A; }
+    .hero-phone-mobile { display: none; }
+    .hero-phones-desktop {
+      display: block;
+      position: relative;
+      width: 100%;
+      max-width: 460px;
+      height: 550px;
+      margin: 0 auto;
+    }
+    .hero-phones-desktop img {
+      filter: drop-shadow(0 30px 40px rgba(0, 0, 0, 0.5));
+      height: auto;
+    }
+    .hero-phones-desktop .p-back { position: absolute; right: 0; top: 44px; width: 60%; transform: rotate(4deg); }
+    .hero-phones-desktop .p-front { position: absolute; left: 0; top: 0; width: 64%; transform: rotate(-3deg); }
   }
 </style>
 
 <style is:global>
-  .hero-android-block {
-    display: none;
-  }
-  @media (min-width: 1024px) {
-    .hero-android-block {
-      display: flex;
-    }
-  }
-  html[data-visitor='android'] .hero-android-block {
-    display: flex;
-    order: -1;
-  }
   [data-hero-cta]:has(.sample-ended:not([hidden])) [data-hero-early-btns],
   [data-hero-cta]:has(.sample-ended:not([hidden])) [data-hero-early-foot] {
     display: none;

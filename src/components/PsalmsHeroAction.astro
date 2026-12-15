@@ -6,7 +6,7 @@
 import SamplePlayer from './SamplePlayer.astro';
 import QrCode from './QrCode.astro';
 import StoreZone from './StoreZone.astro';
-import { appStoreLink, campaignPage } from '../lib/appstore';
+import { appStoreLink, campaignPage, downloadQrLink } from '../lib/appstore';
 import { TRIAL_NOTE } from '../lib/site';
 import { sampleFor } from '../lib/samples';
 import { isFree, minutes, stories } from '../lib/stories';
@@ -39,7 +39,7 @@ const playable = chips
 const playableIds = new Set(playable.map((p) => p.storyId));
 const page = campaignPage(campaign);
 const appUrl = appStoreLink(`${campaign}_top`, page);
-const qrUrl = appStoreLink(`${campaign}_t_qr`, page);
+const qrUrl = downloadQrLink(`${campaign}_t_qr`);
 const endUrl = appStoreLink(`${campaign}_end`, page);
 ---
 <div class="psalms-hero-action mt-2 sm:mt-6 grid gap-2 sm:gap-5 lg:grid-cols-[minmax(0,540px)_minmax(0,1fr)] lg:gap-8 lg:items-start" data-guide-hero-action data-psalms-hero>
@@ -84,7 +84,6 @@ const endUrl = appStoreLink(`${campaign}_end`, page);
               appUrl={endUrl}
               qrUrl={qrUrl}
               slim
-              androidSoon
             />
           </div>
         ))}
@@ -98,7 +97,7 @@ const endUrl = appStoreLink(`${campaign}_end`, page);
       <StoreZone appUrl={appUrl} />
       <p class="mt-1.5 sm:mt-2.5 small text-cream/[0.82]" data-trial-note>{TRIAL_NOTE}</p>
     </div>
-    <QrCode url={qrUrl} compact caption="Scan on iPhone" class="shrink-0" />
+    <QrCode url={qrUrl} compact caption="Scan for iOS or Android" class="shrink-0" />
   </div>
 
   <noscript>

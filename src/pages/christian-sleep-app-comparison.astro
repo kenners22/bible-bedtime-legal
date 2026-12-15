@@ -1,6 +1,6 @@
 ---
 import GuideLayout from '../layouts/GuideLayout.astro';
-import { appStoreLink } from '../lib/appstore';
+import { GOOGLE_PLAY_URL, appStoreLink } from '../lib/appstore';
 import { NAME_NOTE, PRICE_TEXT, TRIAL_TEXT } from '../lib/site';
 import { stories, isLong } from '../lib/stories';
 
@@ -86,11 +86,11 @@ const faqs = [
   },
   {
     q: 'Is Bible Bedtimes the same as Bedtime Bible?',
-    a: 'No. Bible Bedtimes is a different app from ‘Bedtime Bible: Christian Sleep’, which is made by Godward LLC. Bedtime Bible reads a chapter a night through the whole Bible. Bible Bedtimes retells named Bible stories and Psalms calmly, and is made in the UK. Search the App Store for Bible Bedtimes, with an s.',
+    a: 'No. Bible Bedtimes is a different app from ‘Bedtime Bible: Christian Sleep’, made by Godward LLC. Bedtime Bible reads a chapter a night through the whole Bible. Bible Bedtimes retells named Bible stories and Psalms calmly, and is made in the UK. Search the App Store or Google Play for Bible Bedtimes, with an s.',
   },
   {
     q: 'Are these Christian sleep apps free?',
-    a: `All six are free to download from the App Store. The listings for Abide, Hallow, Glorify and Calm describe a paid subscription alongside free content. Bible Bedtimes Premium is ${PRICE_TEXT}, each with a ${TRIAL_TEXT}, and Apple shows your local price before you subscribe.`,
+    a: `All six are free to download from the App Store. The listings for Abide, Hallow, Glorify and Calm describe a paid subscription alongside free content. Bible Bedtimes Premium is ${PRICE_TEXT}, each with a ${TRIAL_TEXT}, and your store shows your local price before you subscribe.`,
   },
   {
     q: 'Which Christian sleep app has stories for children?',
@@ -146,6 +146,7 @@ const faqs = [
               <span class="block font-serif font-semibold text-[21px] leading-[1.15] text-cream">{app.name}</span>
               <span class="mt-1.5 block text-cream/70">{app.developer}</span>
               <a class="inline tap mt-1" href={app.href} rel={app === ours ? undefined : 'nofollow noopener'}>{app.name} on the App Store</a>
+              {app === ours && <a class="inline tap" href={GOOGLE_PLAY_URL}>Bible Bedtimes on Google Play</a>}
             </th>
             <td class="px-[18px] py-[18px]">{app.what}</td>
             <td class="px-[18px] py-[18px]">{app.sleep}</td>
@@ -168,7 +169,10 @@ const faqs = [
         <div><dt class="font-semibold text-cream">Price</dt><dd class="mt-0.5 text-cream/[0.82]">{app.price}</dd></div>
         <div><dt class="font-semibold text-cream">Age rating</dt><dd class="mt-0.5 text-cream/[0.82]">{app.rating}</dd></div>
       </dl>
-      <a class="inline tap mt-2 small" href={app.href} rel={app === ours ? undefined : 'nofollow noopener'}>{app.name} on the App Store</a>
+      <div class="mt-2 flex flex-wrap gap-x-5">
+        <a class="inline tap small" href={app.href} rel={app === ours ? undefined : 'nofollow noopener'}>{app.name} on the App Store</a>
+        {app === ours && <a class="inline tap small" href={GOOGLE_PLAY_URL}>Bible Bedtimes on Google Play</a>}
+      </div>
     </section>
   ))}
   </div>

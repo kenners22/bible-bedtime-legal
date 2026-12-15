@@ -43,6 +43,7 @@ export default {
         // Each web font is followed by a local font sized to match it
         // (global.css), so text does not move when the web font arrives.
         serif: ['"Cormorant Garamond"', '"Cormorant Fallback"', 'Georgia', 'serif'],
+        read: ['"EB Garamond"', '"EB Garamond Fallback"', 'Georgia', 'serif'],
         sans: ['Inter', '"Inter Fallback"', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif'],
       },
       maxWidth: {
