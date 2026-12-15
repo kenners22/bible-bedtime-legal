@@ -20,7 +20,7 @@ export const GET: APIRoute = () => {
     '',
     `- Name: ${SITE.appName} (plural), for iPhone, iPad and Android. Rated 4+ (App Store). Made in the UK, launched on iPhone and iPad in June 2026.`,
     `- Free: the app is free to download. ${free.length} complete stories are free (${free.map((s) => `${s.title}, ${s.reference}`).join('; ')}), as are tonight’s King James Daily Scripture passage and its Daily Teaching, a sleep timer of up to 30 minutes and a two-minute sample of every Premium story.`,
-    `- Premium: ${PRICE_TEXT}, each with a ${TRIAL_TEXT_PLAIN}. The App Store and Google Play show the local price before you subscribe.`,
+    `- Premium: ${PRICE_TEXT} Each plan includes a ${TRIAL_TEXT_PLAIN}. The App Store and Google Play show the local price before you subscribe.`,
     `- Premium adds the full library, including ${hourLong} hour-long stories and episodes on Psalm 23 and Psalm 91; sleep timers up to 10 hours; an end-of-story timer; All night (up to 10 hours) continuous listening; and story audio downloads for offline listening.`,
     '- Families: several stories suit listening together, such as Noah, David and Goliath, and Daniel in the Lions’ Den.',
     '',

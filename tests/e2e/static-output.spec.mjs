@@ -47,9 +47,15 @@ const requiredAssets = [
   '/assets/app/app-saved-downloads-20261204.webp',
 ];
 
+const PRICE_TEXT =
+  '£4.99/month or £34.99/year in the UK. In the US, $4.99/month or $34.99/year is on the App Store only, and Google Play is $5.49/month or $37.99/year.';
+const PRICE_US_NOTE =
+  'UK price on both stores. In the US, $4.99/month or $34.99/year is on the App Store only, and Google Play is $5.49/month or $37.99/year.';
+
 const fontPages = [
   'index.html',
   'daily-scriptures/index.html',
+  'devotionals/index.html',
   'download/index.html',
   'terms/index.html',
   'privacy/index.html',
@@ -306,7 +312,7 @@ test.describe('static output contract', () => {
     expect(download).not.toMatch(/5-star|coming soon/i);
     // Both chooser blocks carry the shared trial line, and Optional Premium repeats the 14-day free trial.
     expect(downloadMain.match(/14\u2011day free trial/gi)).toHaveLength(3);
-    expect(downloadMain).toContain('£4.99 / $4.99 a month or £34.99 / $34.99 a year, each with a 14\u2011day free trial. The App Store and Google Play show your local price and renewal terms before you subscribe.');
+    expect(downloadMain).toContain(`${PRICE_TEXT} Each plan includes a 14\u2011day free trial. The App Store and Google Play show your local price and renewal terms before you subscribe.`);
     expect(download).not.toContain('mzstatic.com');
     expect(legacy).toContain('Open TikTok');
     expect(spanishPrivacy).toContain('Empieza gratis');
@@ -429,7 +435,8 @@ test.describe('static output contract', () => {
     expect(text).toContain('for iPhone, iPad and Android');
     expect(text).toContain('(https://play.google.com/store/apps/details?id=uk.biblebedtime)');
     expect(text).toContain('Bible Bedtimes is a different app from ‘Bedtime Bible’.');
-    expect(text).toContain('£4.99 / $4.99 a month or £34.99 / $34.99 a year, each with a 14-day free trial');
+    expect(text).toContain(`${PRICE_TEXT} Each plan includes a 14-day free trial`);
+    expect(text).not.toMatch(/£4\.99\s*\/\s*\$4\.99|£34\.99\s*\/\s*\$34\.99/);
     expect(text).not.toContain('\u2011');
     expect(text).toContain('Christian sleep app');
     expect(text).toContain('All night (up to 10 hours)');
@@ -464,11 +471,30 @@ test.describe('static output contract', () => {
     expect(app.screenshot.length).toBeGreaterThan(0);
     for (const shot of app.screenshot) expect(fs.existsSync(path.join(dist, new URL(shot).pathname)), shot).toBe(true);
     const subOffers = app.offers.filter((o) => o.category === 'subscription');
-    const subs = subOffers.map((o) => `${o.priceCurrency} ${o.price} ${o.priceSpecification.billingDuration}`);
-    expect(subs.sort()).toEqual(['GBP 34.99 P1Y', 'GBP 4.99 P1M', 'USD 34.99 P1Y', 'USD 4.99 P1M']);
+    const subs = subOffers.map((o) => `${o.priceCurrency} ${o.price} ${o.priceSpecification.billingDuration} ${o.eligibleRegion.name}`);
+    expect(subs.sort()).toEqual([
+      'GBP 34.99 P1Y GB',
+      'GBP 4.99 P1M GB',
+      'USD 34.99 P1Y US',
+      'USD 37.99 P1Y US',
+      'USD 4.99 P1M US',
+      'USD 5.49 P1M US',
+    ]);
     for (const offer of subOffers) {
       expect(offer.name).toContain('14-day free trial');
       expect(offer.name).not.toContain('\u2011');
+      if (offer.priceCurrency === 'GBP') {
+        expect(offer.name).toContain('App Store and Google Play');
+      } else if (offer.price === '4.99' || offer.price === '34.99') {
+        expect(offer.name).toContain('App Store only');
+        expect(offer.name).not.toContain('Google Play');
+        expect(offer.url).toBe('https://apps.apple.com/gb/app/bible-bedtimes/id6773492861');
+      } else {
+        expect(['5.49', '37.99']).toContain(offer.price);
+        expect(offer.name).toContain('Google Play');
+        expect(offer.name).not.toContain('App Store');
+        expect(offer.url).toBe('https://play.google.com/store/apps/details?id=uk.biblebedtime');
+      }
     }
     const about = jsonLd('about/index.html').find((d) => d['@type'] === 'AboutPage');
     expect(about?.mainEntity?.['@type']).toBe('Organization');
@@ -554,6 +580,12 @@ test.describe('static output contract', () => {
         continue;
       }
 
+      if (relativePath === 'daily-scriptures/index.html' || relativePath === 'devotionals/index.html') {
+        if (!fontHref.includes('EB+Garamond')) failures.push(`${relativePath}: missing EB Garamond reading font`);
+      } else if (fontHref.includes('EB+Garamond')) {
+        failures.push(`${relativePath}: unexpected EB Garamond font loaded outside devotional reading pages`);
+      }
+
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 8_000);
       try {
@@ -567,5 +599,29 @@ test.describe('static output contract', () => {
     }
 
     expect(failures).toEqual([]);
+  });
+
+  test('built pages and llms.txt never apply iOS USD prices generically to Google Play', () => {
+    const htmlFiles = listFiles(dist, (filePath) => filePath.endsWith('.html'));
+    for (const filePath of htmlFiles) {
+      const rel = path.relative(dist, filePath);
+      const html = fs.readFileSync(filePath, 'utf8');
+      expect(html, `${rel} must not use generic merged GBP/USD price`).not.toMatch(/£4\.99\s*\/\s*\$4\.99|£34\.99\s*\/\s*\$34\.99/);
+      if (html.includes('$4.99') || html.includes('$34.99')) {
+        expect(html, `${rel} mentions iOS USD without App Store only label`).toContain('App Store only');
+        expect(html, `${rel} mentions iOS USD without Google Play US monthly price`).toContain('$5.49');
+        expect(html, `${rel} mentions iOS USD without Google Play US yearly price`).toContain('$37.99');
+      }
+      if (html.includes('data-sample-ended') && html.includes('data-ended-free="false"')) {
+        expect(html, `${rel} Premium sample end card should include store-specific US price context`).toContain(PRICE_US_NOTE);
+      }
+    }
+    for (const rel of ['index.html', 'download/index.html', 'christian-sleep-app-comparison/index.html']) {
+      const html = fs.readFileSync(path.join(dist, rel), 'utf8');
+      expect(html, rel).toContain(PRICE_TEXT);
+    }
+    const llms = fs.readFileSync(path.join(dist, 'llms.txt'), 'utf8');
+    expect(llms).toContain(PRICE_TEXT);
+    expect(llms).not.toMatch(/£4\.99\s*\/\s*\$4\.99|£34\.99\s*\/\s*\$34\.99/);
   });
 });

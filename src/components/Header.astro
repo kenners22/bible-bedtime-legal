@@ -179,9 +179,10 @@ const name = isSpanish ? 'Bible Bedtime' : 'Bible Bedtimes';
   </noscript>
 </header>
 
-<script is:inline>
+<script>
   (() => {
-    const header = document.currentScript.previousElementSibling;
+    const header = document.querySelector('body > header.site-header');
+    if (!header) return;
     const button = header.querySelector('.menu-btn');
     const menu = header.querySelector('#site-menu');
     const scrim = header.querySelector('.header-scrim');
@@ -311,7 +312,7 @@ const name = isSpanish ? 'Bible Bedtime' : 'Bible Bedtimes';
   })();
 </script>
 
-<style>
+<style is:global>
   .site-header {
     background: rgba(7, 20, 38, 0.92);
     -webkit-backdrop-filter: blur(12px);
@@ -400,10 +401,10 @@ const name = isSpanish ? 'Bible Bedtime' : 'Bible Bedtimes';
     display: none;
   }
   @media (max-width: 1023px) {
-    :global(html[data-platform='ios']) .is-en .head-btn--ios { display: inline-flex; }
-    :global(html[data-platform='ios']) .is-en .head-btn--fallback { display: none; }
-    :global(html[data-platform='android']) .is-en .head-btn--android { display: inline-flex; }
-    :global(html[data-platform='android']) .is-en .head-btn--fallback { display: none; }
+    html[data-platform='ios'] .is-en .head-btn--ios { display: inline-flex; }
+    html[data-platform='ios'] .is-en .head-btn--fallback { display: none; }
+    html[data-platform='android'] .is-en .head-btn--android { display: inline-flex; }
+    html[data-platform='android'] .is-en .head-btn--fallback { display: none; }
   }
   .is-en .menu-btn {
     margin-right: -4px;
@@ -567,14 +568,14 @@ const name = isSpanish ? 'Bible Bedtime' : 'Bible Bedtimes';
     font-size: 11px;
     margin-bottom: 10px;
   }
-  .site-menu__stores :global(.store-btn) {
+  .site-menu__stores .store-btn {
     min-height: 48px;
     padding: 6px 10px;
   }
-  .site-menu__stores :global(.store-btn__name) {
+  .site-menu__stores .store-btn__name {
     font-size: 14.5px;
   }
-  .site-menu__stores :global(.store-btn__sub) {
+  .site-menu__stores .store-btn__sub {
     font-size: 11px;
   }
   .is-open .menu-open-icon { display: none; }

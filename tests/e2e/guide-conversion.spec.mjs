@@ -371,8 +371,12 @@ test.describe('finished end-of-sample card on guides and home', () => {
       await expect(endedCard.locator('[data-sample-ended-copy]')).toHaveText(expectedBody);
       if (item.free) {
         await expect(endedCard).not.toContainText(/free trial|Premium/i);
+        await expect(endedCard.locator('[data-sample-price-note]')).toHaveCount(0);
       } else {
         await expect(endedCard).not.toContainText(/free app|No subscription needed/i);
+        await expect(endedCard.locator('[data-sample-price-note]')).toContainText(
+          'UK price on both stores. In the US, $4.99/month or $34.99/year is on the App Store only, and Google Play is $5.49/month or $37.99/year.',
+        );
       }
       await expect(page.locator(item.liveSelector)).toHaveText(`${expectedTitle} ${expectedBody}`);
 

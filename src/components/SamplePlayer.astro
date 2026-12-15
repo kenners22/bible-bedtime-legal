@@ -7,7 +7,7 @@
 // screens where provided, a build-time QR code. Without JavaScript the wrapper
 // stays hidden and takes no room.
 import { type Sample, clock } from '../lib/samples';
-import { TRIAL_TERMS } from '../lib/site';
+import { PRICE_US_SENTENCE, TRIAL_TERMS } from '../lib/site';
 import QrCode from './QrCode.astro';
 import StoreZone from './StoreZone.astro';
 
@@ -116,8 +116,13 @@ const endedBody = free
     <div class="sample-ended-body mt-1 sm:mt-1.5">
       <div class="sample-ended-main">
         <p class="small text-cream/[0.82]" data-sample-ended-copy>{endedBody}</p>
-        <StoreZone appUrl={appUrl} class="mt-2.5 sm:mt-3.5" />
-        <button type="button" class="sample-replay mt-0.5 sm:mt-1" data-sample-replay>
+        {!free && (
+          <p class="mt-1 text-[12px] leading-[1.28] text-cream/70" data-sample-price-note>
+            UK price on both stores. {PRICE_US_SENTENCE}
+          </p>
+        )}
+        <StoreZone appUrl={appUrl} class="mt-2 sm:mt-3.5" />
+        <button type="button" class="sample-replay mt-0 sm:mt-1" data-sample-replay>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 12a8 8 0 1 1-2.34-5.66L20 8.5" /><path d="M20 4v4.5h-4.5" /></svg>
           <span>Listen again</span>
         </button>
@@ -238,7 +243,7 @@ const endedBody = free
   }
 </script>
 
-<style>
+<style is:global>
   .sample-wrap[hidden] { display: none; }
   .sample {
     display: grid;
@@ -359,8 +364,8 @@ const endedBody = free
   .sample-error:not(:empty) { margin-top: 10px; }
   .sample-ended {
     max-width: 520px;
-    margin-top: 8px;
-    padding: 12px 14px 6px 16px;
+    margin-top: 6px;
+    padding: 10px 14px 4px 16px;
     border-color: rgba(215, 168, 74, 0.45);
   }
   @media (min-width: 640px) {

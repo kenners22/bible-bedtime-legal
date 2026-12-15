@@ -115,7 +115,7 @@ const sample = sampleFor('genesis-creation-and-eden');
   </div>
 </section>
 
-<style>
+<style is:global>
   .hero-wash {
     background: linear-gradient(180deg, rgba(7, 20, 38, 0.86) 0%, rgba(7, 20, 38, 0.72) 48%, rgba(7, 20, 38, 0.9) 82%, #071426 100%);
   }
@@ -220,9 +220,6 @@ const sample = sampleFor('genesis-creation-and-eden');
     .hero-phones-desktop .p-back { position: absolute; right: 0; top: 44px; width: 60%; transform: rotate(4deg); }
     .hero-phones-desktop .p-front { position: absolute; left: 0; top: 0; width: 64%; transform: rotate(-3deg); }
   }
-</style>
-
-<style is:global>
   [data-hero-cta]:has(.sample-ended:not([hidden])) [data-hero-early-btns],
   [data-hero-cta]:has(.sample-ended:not([hidden])) [data-hero-early-foot] {
     display: none;

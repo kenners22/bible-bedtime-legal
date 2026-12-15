@@ -81,7 +81,7 @@ const premium = [
 
 const brief = [
   { term: 'Free', detail: '3 complete stories, tonight’s KJV Daily Scripture & teaching, and a 30-minute sleep timer.' },
-  { term: 'Premium', detail: `${PRICE_TEXT}, each with a ${TRIAL_TEXT}. Your store shows your local price first.` },
+  { term: 'Premium', detail: `${PRICE_TEXT} Each plan includes a ${TRIAL_TEXT}.` },
   { term: 'All night', detail: 'Timers up to 10 hours, end of story, All night (up to 10 hours) listening, and offline audio.' },
   { term: `${hourLong} hour-long stories`, detail: 'Several passages woven into one unbroken listen.', href: '/bible-sleep-stories/' },
   { term: 'Psalms', detail: 'Psalm 23 and Psalm 91 episodes in Premium, with a free two-minute sample each.', href: '/psalms-for-sleep/' },
@@ -91,7 +91,7 @@ const brief = [
 const faqs = [
   {
     q: 'Is Bible Bedtimes free?',
-    a: `Yes. It is free to download on iPhone, iPad and Android. Three complete Bible stories, tonight’s King James Scripture passage, the Daily Teaching and a 30-minute sleep timer stay free. Optional Premium is ${PRICE_TEXT}, each with a ${TRIAL_TEXT}. Your store shows your local price before you subscribe.`,
+    a: `Yes, free on iPhone, iPad and Android. Three stories, tonight’s Scripture, Daily Teaching and a 30-minute timer stay free. Premium is ${PRICE_TEXT} Each plan includes a ${TRIAL_TEXT}, and stores show local prices.`,
   },
   {
     q: 'What is Bible Bedtimes?',
@@ -158,22 +158,54 @@ const siteJsonLd = {
       publisher: { '@id': ORGANIZATION_ID },
       offers: [
         ...(['GBP', 'USD'] as const).map((currency) => ({ '@type': 'Offer', name: 'Free download', price: '0', priceCurrency: currency })),
-        ...(['GBP', 'USD'] as const).flatMap((currency) =>
-          (['monthly', 'yearly'] as const).map((plan) => ({
+        ...(['monthly', 'yearly'] as const).map((plan) => ({
+          '@type': 'Offer',
+          name: `Premium, ${plan}, UK (App Store and Google Play), with a ${TRIAL_TEXT_PLAIN}`,
+          category: 'subscription',
+          price: PREMIUM[plan].GBP,
+          priceCurrency: 'GBP',
+          eligibleRegion: { '@type': 'Country', name: 'GB' },
+          priceSpecification: {
+            '@type': 'UnitPriceSpecification',
+            price: PREMIUM[plan].GBP,
+            priceCurrency: 'GBP',
+            billingDuration: plan === 'monthly' ? 'P1M' : 'P1Y',
+          },
+        })),
+        ...(['monthly', 'yearly'] as const).flatMap((plan) => [
+          {
             '@type': 'Offer',
-            name: `Premium, ${plan}, with a ${TRIAL_TEXT_PLAIN}`,
+            name: `Premium, ${plan}, US (App Store only), with a ${TRIAL_TEXT_PLAIN}`,
+            description: 'App Store only (iOS and iPadOS)',
             category: 'subscription',
-            price: PREMIUM[plan][currency],
-            priceCurrency: currency,
-            eligibleRegion: { '@type': 'Country', name: currency === 'GBP' ? 'GB' : 'US' },
+            url: APP_STORE_LISTING,
+            price: PREMIUM[plan].USD.apple,
+            priceCurrency: 'USD',
+            eligibleRegion: { '@type': 'Country', name: 'US' },
             priceSpecification: {
               '@type': 'UnitPriceSpecification',
-              price: PREMIUM[plan][currency],
-              priceCurrency: currency,
+              price: PREMIUM[plan].USD.apple,
+              priceCurrency: 'USD',
               billingDuration: plan === 'monthly' ? 'P1M' : 'P1Y',
             },
-          })),
-        ),
+          },
+          {
+            '@type': 'Offer',
+            name: `Premium, ${plan}, US (Google Play), with a ${TRIAL_TEXT_PLAIN}`,
+            description: 'Google Play (Android)',
+            category: 'subscription',
+            url: GOOGLE_PLAY_URL,
+            price: PREMIUM[plan].USD.play,
+            priceCurrency: 'USD',
+            eligibleRegion: { '@type': 'Country', name: 'US' },
+            priceSpecification: {
+              '@type': 'UnitPriceSpecification',
+              price: PREMIUM[plan].USD.play,
+              priceCurrency: 'USD',
+              billingDuration: plan === 'monthly' ? 'P1M' : 'P1Y',
+            },
+          },
+        ]),
       ],
     },
   ],
@@ -319,7 +351,7 @@ const siteJsonLd = {
               <li><span class="star" aria-hidden="true">✦</span><span>{p}</span></li>
             ))}
           </ul>
-          <p class="prem-price">{PRICE_TEXT}, each with a {TRIAL_TEXT}.</p>
+          <p class="prem-price">{PRICE_TEXT} Each plan includes a {TRIAL_TEXT}.</p>
           <p class="prem-note">Premium is optional. The App Store and Google Play show your local price and renewal terms before you subscribe, and every Premium story has a free two-minute sample.</p>
         </div>
         <div class="prem-phones">
@@ -418,14 +450,14 @@ const siteJsonLd = {
   })();
 </script>
 
-<style>
+<style is:global>
   @media (max-width: 639px) {
-    .home-main :global(.eyebrow) { font-size: 12px; letter-spacing: 0.14em; }
+    .home-main .eyebrow { font-size: 12px; letter-spacing: 0.14em; }
     .home-main .h2-page { font-size: 30px; line-height: 1.1; }
     .home-main .lead { font-size: 16px; line-height: 1.46; }
   }
-  .sec { padding-top: 40px; padding-bottom: 40px; }
-  @media (min-width: 768px) { .sec { padding-top: 84px; padding-bottom: 84px; } }
+  .home-main .sec { padding-top: 40px; padding-bottom: 40px; }
+  @media (min-width: 768px) { .home-main .sec { padding-top: 84px; padding-bottom: 84px; } }
 
   .facts {
     padding-top: 22px;
@@ -682,7 +714,7 @@ const siteJsonLd = {
     .faq-list details p { font-size: 17px; }
   }
 
-  .final-cta {
+  .home-main .final-cta {
     position: relative;
     isolation: isolate;
     overflow: hidden;

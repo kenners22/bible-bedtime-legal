@@ -229,6 +229,7 @@ test.describe('the player, on a test build with a stand-in sample', () => {
     await expect(ended).toContainText(`That was two minutes of ${TITLE}.`);
     await expect(ended).toContainText('The whole 18 minutes are free in the app. No subscription needed.');
     await expect(ended).not.toContainText(/free trial|Premium/i);
+    await expect(ended.locator('[data-sample-price-note]')).toHaveCount(0);
     await expect(ended.locator('a[data-store="apple"]')).toHaveAttribute('href', /ct=site_st_genesis_end(&|$)/);
     await expect(ended.locator('a[data-store="play"]')).toHaveAttribute('href', 'https://play.google.com/store/apps/details?id=uk.biblebedtime');
     await expect(page.locator('[data-sample-live]')).toHaveText(
@@ -262,6 +263,9 @@ test.describe('the player, on a test build with a stand-in sample', () => {
     await expect(ended.locator('[data-sample-ended-title]')).toBeFocused();
     await expect(ended).toContainText(`That was two minutes of ${premiumTitle}.`);
     await expect(ended).toContainText(expectedBody);
+    await expect(ended.locator('[data-sample-price-note]')).toHaveText(
+      'UK price on both stores. In the US, $4.99/month or $34.99/year is on the App Store only, and Google Play is $5.49/month or $37.99/year.',
+    );
     await expect(ended).not.toContainText(/free app|No subscription needed/i);
     await expect(page.locator('[data-sample-live]')).toHaveText(
       `That was two minutes of ${premiumTitle}. ${expectedBody}`,

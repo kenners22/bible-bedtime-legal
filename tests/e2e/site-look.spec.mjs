@@ -378,7 +378,10 @@ test.describe('comparison page', () => {
 test.describe('download page', () => {
   test('it shows both store buttons on all devices, states the price, and shows a chooser QR on wide screens only', async ({ browser }) => {
     const html = read('download/index.html');
-    expect(textOf(html)).toContain('£4.99 / $4.99 a month or £34.99 / $34.99 a year, each with a 14\u2011day free trial. The App Store and Google Play show your local price and renewal terms before you subscribe.');
+    expect(textOf(html)).toContain(
+      '£4.99/month or £34.99/year in the UK. In the US, $4.99/month or $34.99/year is on the App Store only, and Google Play is $5.49/month or $37.99/year. Each plan includes a 14\u2011day free trial. The App Store and Google Play show your local price and renewal terms before you subscribe.',
+    );
+    expect(textOf(html)).not.toMatch(/£4\.99\s*\/\s*\$4\.99|£34\.99\s*\/\s*\$34\.99/);
     expect(decode(html.match(/data-link="([^"]+)"/)[1])).toBe(`${CHOOSER_URL}?ct=site_download_qr`);
 
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
