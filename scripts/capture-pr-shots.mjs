@@ -157,7 +157,7 @@ try {
         };
         const player = bottomOf('[data-sample]');
         const store = bottomOf(
-          '[data-early-cta] a.btn-gold, [data-hero-early-btns] a.btn-gold, [data-early-cta] [data-android-ios-link], [data-hero-early-btns] [data-android-ios-link]',
+          '[data-early-cta] a[data-store="apple"], [data-early-cta] a[data-store="play"], [data-hero-early-btns] a[data-store="apple"], header a[data-banner-store]',
         );
         const trial = bottomOf('[data-early-cta] [data-trial-note], [data-hero-early-foot] [data-trial-note]');
         const maxBottom = Math.max(player ?? 0, store ?? 0, trial ?? 0);

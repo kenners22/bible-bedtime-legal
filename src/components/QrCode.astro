@@ -7,13 +7,15 @@ import { qrSvgData } from '../lib/qr';
 interface Props {
   url: string;
   caption?: string;
+  ariaLabel?: string;
   compact?: boolean;
   class?: string;
 }
 
 const {
   url,
-  caption = 'On a laptop? Scan with your iPhone’s camera.',
+  caption = 'On a laptop? Scan with your iPhone or Android camera.',
+  ariaLabel = 'QR code for the Bible Bedtimes two-store chooser',
   compact = false,
   class: className = '',
 } = Astro.props;
@@ -24,7 +26,7 @@ const svgSize = compact ? 92 : 96;
 <div
   class:list={[
     'qr-card hidden lg:flex items-center rounded-[18px] border border-cream/[0.12] bg-night-raised',
-    compact ? 'flex-col gap-1.5 p-2.5 text-center w-[116px]' : 'gap-3.5 py-2.5 pl-2.5 pr-4 max-w-[290px]',
+    compact ? 'flex-col gap-1.5 p-2.5 text-center w-[118px]' : 'gap-3.5 py-2.5 pl-2.5 pr-4 max-w-[290px]',
     className,
   ]}
   data-qr
@@ -36,12 +38,12 @@ const svgSize = compact ? 92 : 96;
     width={svgSize}
     height={svgSize}
     role="img"
-    aria-label="QR code for Bible Bedtimes on the App Store"
+    aria-label={ariaLabel}
     shape-rendering="crispEdges"
     class="shrink-0 rounded-[10px]"
   >
     <rect width={qr.size} height={qr.size} fill="#F3E7D3" />
     <path d={qr.path} fill="#071426" />
   </svg>
-  <p class:list={['text-cream/[0.82]', compact ? 'text-[13px] leading-snug' : 'small']}>{caption}</p>
+  <p class:list={['text-cream/[0.82]', compact ? 'text-[12px] font-medium leading-tight' : 'small']}>{caption}</p>
 </div>

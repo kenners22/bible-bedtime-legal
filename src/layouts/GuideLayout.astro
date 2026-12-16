@@ -71,7 +71,7 @@ const jsonLd = [
   },
 ];
 ---
-<BaseLayout title={title} description={description} detectAndroid={hasHero}>
+<BaseLayout title={title} description={description}>
   <Fragment slot="head">
     {jsonLd.map((data) => <script type="application/ld+json" set:html={JSON.stringify(data)} />)}
   </Fragment>

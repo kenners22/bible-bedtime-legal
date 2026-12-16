@@ -1,9 +1,9 @@
-import { APP_STORE_LISTING } from './appstore';
+import { APP_STORE_LISTING, DOWNLOAD_CHOOSER_URL, GOOGLE_PLAY_URL } from './appstore';
 import { isFree, stories } from './stories';
 
 // Shared facts for structured data, /llms.txt and the pages that state them.
-// Every value here is shown on the site itself or on the App Store listing
-// (id6773492861).
+// Every value here is shown on the site itself, the App Store listing
+// (id6773492861) or the Google Play listing (uk.biblebedtime).
 export const SITE = {
   name: 'Bible Bedtimes',
   appName: 'Bible Bedtimes',
@@ -14,32 +14,32 @@ export const SITE = {
   // The contact route the Support, Privacy and Terms pages give.
   tiktok: 'https://www.tiktok.com/@biblebedtimestories22',
   appStore: APP_STORE_LISTING,
+  googlePlay: GOOGLE_PLAY_URL,
+  downloadChooser: DOWNLOAD_CHOOSER_URL,
 };
 
-// Premium prices as set in App Store Connect. Apple shows the local price,
-// which can differ outside the UK and US, before anyone subscribes.
+// Premium prices as set in App Store Connect and Google Play Console.
+// UK GBP matches on both stores; US USD differs by store. Each store shows
+// the visitor's local price before anyone subscribes.
 export const PREMIUM = {
-  monthly: { GBP: '4.99', USD: '4.99' },
-  yearly: { GBP: '34.99', USD: '34.99' },
-};
+  monthly: { GBP: '4.99', USD: { apple: '4.99', play: '5.49' } },
+  yearly: { GBP: '34.99', USD: { apple: '34.99', play: '37.99' } },
+} as const;
 const NUMBER_WORDS = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
 const freeStoryCount = stories.filter(isFree).length;
 const freeStoriesLead = freeStoryCount === 1
   ? 'One story stays free'
   : `${NUMBER_WORDS[freeStoryCount] ?? String(freeStoryCount)} stories stay free`;
 
-export const PRICE_TEXT = `£${PREMIUM.monthly.GBP} / $${PREMIUM.monthly.USD} a month or £${PREMIUM.yearly.GBP} / $${PREMIUM.yearly.USD} a year`;
+export const PRICE_UK = `£${PREMIUM.monthly.GBP}/month or £${PREMIUM.yearly.GBP}/year in the UK`;
+export const PRICE_US_SENTENCE = `In the US, $${PREMIUM.monthly.USD.apple}/month or $${PREMIUM.yearly.USD.apple}/year is on the App Store only, and Google Play is $${PREMIUM.monthly.USD.play}/month or $${PREMIUM.yearly.USD.play}/year.`;
+export const PRICE_TEXT = `${PRICE_UK}. ${PRICE_US_SENTENCE}`;
 // Plain ASCII hyphen for machine-readable outputs (JSON-LD and /llms.txt).
 export const TRIAL_TEXT_PLAIN = '14-day free trial';
 // Non-breaking hyphen (U+2011) keeps "14-day" on one line on narrow screens.
 export const TRIAL_TEXT = '14\u2011day free trial';
 export const TRIAL_TERMS = `a ${TRIAL_TEXT} for eligible new subscribers, then £${PREMIUM.monthly.GBP} a month or £${PREMIUM.yearly.GBP} a year unless you cancel.`;
 export const TRIAL_NOTE = `${freeStoriesLead}. Premium has ${TRIAL_TERMS}`;
-
-// Pre-launch Android notice shown alongside the App Store link on desktop and
-// in place of the App Store button on Android phones (no Google Play badge).
-export const ANDROID_SOON_TEXT = 'On Android? Bible Bedtimes is coming soon to Google Play.';
-export const ANDROID_IOS_LINK_TEXT = 'Available now on iPhone and iPad';
 
 // A much larger app has a near-identical name; say plainly that it is a different one.
 export const NAME_NOTE = `${SITE.appName} is a different app from ‘Bedtime Bible’.`;
@@ -56,7 +56,7 @@ export const organization = {
   alternateName: SITE.alternateName,
   url: SITE.url,
   logo: { '@type': 'ImageObject', url: SITE.logo },
-  sameAs: [SITE.tiktok, SITE.appStore],
+  sameAs: [SITE.tiktok, SITE.appStore, SITE.googlePlay],
   contactPoint: {
     '@type': 'ContactPoint',
     contactType: 'customer support',

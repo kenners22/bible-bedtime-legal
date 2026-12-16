@@ -75,7 +75,8 @@ test.describe('story pages', () => {
       }
       const ppids = [...new Set(storyLinks.map((u) => u.searchParams.get('ppid')))];
       expect(ppids, `${rel} ppid mismatch between button and post-sample bar`).toHaveLength(1);
-      expect(html, rel).toContain('>Listen in the app</a>');
+      expect(html, rel).toContain('data-store="apple"');
+      expect(html, rel).toContain('href="https://play.google.com/store/apps/details?id=uk.biblebedtime"');
 
       // Structured data: the audio story and its breadcrumb.
       const data = jsonLd(html);
@@ -232,7 +233,10 @@ test.describe('name, comparison and family pages', () => {
     const text = decode(html.replace(/<script.*?<\/script>/gs, '').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ');
     expect(decode(html.match(/<title>([^<]+)<\/title>/)[1])).toMatch(/^Bible Bedtimes: Christian Sleep App/);
     expect(text).toContain('Bible Bedtimes is a Christian sleep app');
-    expect(text).toContain('£4.99 / $4.99 a month or £34.99 / $34.99 a year, each with a 14\u2011day free trial');
+    const expectedPrice =
+      '£4.99/month or £34.99/year in the UK. In the US, $4.99/month or $34.99/year is on the App Store only, and Google Play is $5.49/month or $37.99/year. Each plan includes a 14\u2011day free trial';
+    expect(text).toContain(expectedPrice);
+    expect(text).not.toMatch(/£4\.99\s*\/\s*\$4\.99|£34\.99\s*\/\s*\$34\.99/);
     expect(text).toContain('All night (up to 10 hours)');
     expect(text).toContain('Bible Bedtimes is a different app from ‘Bedtime Bible’');
     expect(read('about/index.html')).toContain('Bible Bedtimes is a different app from ‘Bedtime Bible’.');
@@ -241,6 +245,7 @@ test.describe('name, comparison and family pages', () => {
   test('the comparison page is dated, links every app it compares and opens the adults product page', () => {
     const html = read('christian-sleep-app-comparison/index.html');
     expect(html).toContain('Checked November 2026');
+    expect(html).toContain('£4.99/month or £34.99/year in the UK. In the US, $4.99/month or $34.99/year is on the App Store only, and Google Play is $5.49/month or $37.99/year.');
     for (const id of ['726031617', '1405323394', '1490587079', '571800810', '1672878800']) {
       expect(html, id).toMatch(new RegExp(`href="https://apps\\.apple\\.com/us/app/[a-z0-9-]+/id${id}" rel="nofollow noopener"`));
     }

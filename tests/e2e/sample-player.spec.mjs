@@ -229,7 +229,9 @@ test.describe('the player, on a test build with a stand-in sample', () => {
     await expect(ended).toContainText(`That was two minutes of ${TITLE}.`);
     await expect(ended).toContainText('The whole 18 minutes are free in the app. No subscription needed.');
     await expect(ended).not.toContainText(/free trial|Premium/i);
-    await expect(ended.locator('a.btn-gold')).toHaveAttribute('href', /ct=site_st_genesis_end(&|$)/);
+    await expect(ended.locator('[data-sample-price-note]')).toHaveCount(0);
+    await expect(ended.locator('a[data-store="apple"]')).toHaveAttribute('href', /ct=site_st_genesis_end(&|$)/);
+    await expect(ended.locator('a[data-store="play"]')).toHaveAttribute('href', 'https://play.google.com/store/apps/details?id=uk.biblebedtime');
     await expect(page.locator('[data-sample-live]')).toHaveText(
       `That was two minutes of ${TITLE}. The whole 18 minutes are free in the app. No subscription needed.`,
     );
@@ -261,15 +263,19 @@ test.describe('the player, on a test build with a stand-in sample', () => {
     await expect(ended.locator('[data-sample-ended-title]')).toBeFocused();
     await expect(ended).toContainText(`That was two minutes of ${premiumTitle}.`);
     await expect(ended).toContainText(expectedBody);
+    await expect(ended.locator('[data-sample-price-note]')).toHaveText(
+      'UK price on both stores. In the US, $4.99/month or $34.99/year is on the App Store only, and Google Play is $5.49/month or $37.99/year.',
+    );
     await expect(ended).not.toContainText(/free app|No subscription needed/i);
     await expect(page.locator('[data-sample-live]')).toHaveText(
       `That was two minutes of ${premiumTitle}. ${expectedBody}`,
     );
     await expect(storyTrial).toBeHidden();
 
-    const href = new URL(await ended.locator('a.btn-gold').getAttribute('href'));
+    const href = new URL(await ended.locator('a[data-store="apple"]').getAttribute('href'));
     expect(href.searchParams.get('ct')).toBe('site_st_psalm_23_end');
     expect(href.searchParams.get('ppid')).toBe('fe89002d-946b-4bc9-b981-d5663935c1bf');
+    await expect(ended.locator('a[data-store="play"]')).toHaveAttribute('href', 'https://play.google.com/store/apps/details?id=uk.biblebedtime');
 
     // Listen again hides the end card, restores the player and replays.
     const replayBtn = ended.locator('[data-sample-replay]');
@@ -343,7 +349,8 @@ test.describe('the player, on a test build with a stand-in sample', () => {
     await expect(button).toHaveAttribute('data-state', 'paused');
     await expect(page.locator('[data-sample-time]')).toHaveText('2:00');
     await expect(page.locator('h1')).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Listen in the app' })).toBeVisible();
+    await expect(page.locator('.story-b a[data-store="apple"]')).toBeVisible();
+    await expect(page.locator('.story-b a[data-store="play"]')).toBeVisible();
     // Pressing play again tries again.
     await button.click();
     await expect(page.locator('[data-sample-error]')).toHaveText('The sample didn’t load. Try again, or listen in the app.');

@@ -1,0 +1,251 @@
+/* Page-specific styles and reading-font fallback for /devotionals/ and /daily-scriptures/. */
+@font-face {
+  font-family: 'EB Garamond Fallback';
+  src: local('Georgia'), local('Times New Roman'), local('Liberation Serif');
+  size-adjust: 94%;
+  ascent-override: 100%;
+  descent-override: 30%;
+  line-gap-override: 0%;
+}
+
+.premium-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 9999px;
+  background: #2C3539;
+  color: #E4C36F;
+  font-family: Inter, 'Inter Fallback', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+}
+.premium-tag svg {
+  width: 10px;
+  height: 10px;
+}
+
+/* Centred Devotionals & Daily Scriptures layout */
+.dev-card-sec {
+  padding: 20px 0 44px;
+}
+@media (min-width: 1024px) {
+  .dev-card-sec {
+    padding: 28px 0 48px;
+  }
+}
+.dev-band {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 90% 340px at 50% 24%, rgba(215, 168, 74, 0.1), rgba(215, 168, 74, 0.03) 48%, transparent 72%),
+    linear-gradient(180deg, #071426 0%, #0B1F36 45%, #102A46 100%);
+  border-bottom: 1px solid rgba(248, 243, 232, 0.12);
+}
+.dev-band__art {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.22;
+  filter: blur(40px);
+  transform: scale(1.25);
+}
+.dev-band__wash {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, rgba(7, 20, 38, 0.45) 0%, rgba(11, 31, 54, 0.92) 100%);
+}
+.dev-hero {
+  max-width: 660px;
+  margin: 0 auto;
+  text-align: center;
+  padding-top: 22px;
+  padding-bottom: 22px;
+}
+.dev-hero .h1-page {
+  margin-top: 10px;
+  font-size: 38px;
+  line-height: 1.04;
+}
+.dev-hero .lead {
+  margin: 12px auto 0;
+  max-width: 34em;
+  font-size: 16px;
+  line-height: 1.46;
+  text-wrap: balance;
+}
+.dev-hero .desk-only-stores {
+  margin-top: 24px;
+}
+.dev-hero .trial-note {
+  margin: 12px auto 0;
+  max-width: 46ch;
+}
+@media (min-width: 640px) {
+  .dev-hero {
+    padding-top: 48px;
+    padding-bottom: 44px;
+  }
+  .dev-hero .h1-page {
+    font-size: 54px;
+    margin-top: 14px;
+    line-height: 1.05;
+  }
+  .dev-hero .lead {
+    font-size: 20px;
+    line-height: 1.58;
+  }
+}
+.dev-ground {
+  background:
+    radial-gradient(ellipse 85% 420px at 50% 18%, rgba(215, 168, 74, 0.1), rgba(215, 168, 74, 0.02) 52%, transparent 72%),
+    linear-gradient(180deg, #071426 0%, #0B1F36 28%, #0B1F36 82%, #071426 100%);
+}
+.dev-col {
+  max-width: 600px;
+  margin: 0 auto;
+}
+.dev-steps {
+  margin-top: 24px;
+  text-align: center;
+}
+.dev-step {
+  padding: 20px 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.dev-step:last-child {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.dev-step__head {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.dev-step__body {
+  margin: 10px auto 0;
+  max-width: 32ch;
+  font-family: 'EB Garamond', 'EB Garamond Fallback', Georgia, serif;
+  font-weight: 400;
+  font-size: 20px;
+  line-height: 1.5;
+  color: #F8F3E8;
+}
+@media (min-width: 768px) {
+  .dev-steps--3col {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 28px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    max-width: 960px;
+    margin: 32px auto 0;
+  }
+  .dev-steps--3col .dev-step {
+    border: 0;
+    padding: 30px 10px;
+  }
+}
+.teaching-block {
+  max-width: 560px;
+  margin: 28px auto 0;
+  text-align: center;
+}
+.teaching-block__overline {
+  font-family: Inter, 'Inter Fallback', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #E4C36F;
+}
+.teaching-block__p {
+  margin-top: 12px;
+  font-family: 'EB Garamond', 'EB Garamond Fallback', Georgia, serif;
+  font-weight: 400;
+  font-size: 20px;
+  line-height: 1.5;
+  color: #F8F3E8;
+  text-wrap: balance;
+}
+.teaching-block__note {
+  margin: 14px auto 0;
+  max-width: 44ch;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: rgba(248, 243, 232, 0.7);
+  text-wrap: balance;
+}
+.how-steps {
+  margin-top: 20px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.how-steps li {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: 14px;
+  padding: 15px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  align-items: start;
+}
+.how-steps__num {
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  border: 1px solid rgba(215, 168, 74, 0.55);
+  color: #E4C36F;
+  display: grid;
+  place-items: center;
+  font-family: 'Cormorant Garamond', 'Cormorant Fallback', Georgia, serif;
+  font-weight: 600;
+  font-size: 18px;
+}
+@media (min-width: 768px) {
+  .how-steps {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    border: 0;
+    margin-top: 32px;
+  }
+  .how-steps li {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 26px 22px;
+    background: #102A46;
+    border: 1px solid rgba(248, 243, 232, 0.12);
+    border-radius: 22px;
+  }
+}
+.verse-strip {
+  background: #071426;
+  border-top: 1px solid rgba(248, 243, 232, 0.12);
+  padding: 26px 0;
+  text-align: center;
+}
+.verse-strip p {
+  font-family: 'Cormorant Garamond', 'Cormorant Fallback', Georgia, serif;
+  font-style: italic;
+  font-size: 20px;
+  line-height: 1.38;
+  color: #F8F3E8;
+  max-width: 52ch;
+  margin: 0 auto;
+  text-wrap: balance;
+}
+.verse-strip .ref {
+  font-style: normal;
+  font-weight: 600;
+  color: #E4C36F;
+  margin-left: 6px;
+}

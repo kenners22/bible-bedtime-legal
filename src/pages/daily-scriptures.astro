@@ -1,14 +1,17 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import '../styles/devotional.css';
 import Header from '../components/Header.astro';
+import StorePair from '../components/StorePair.astro';
 import Footer from '../components/Footer.astro';
 import kjv from '../data/kjv.json';
-import { appStoreLink } from '../lib/appstore';
+import { GOOGLE_PLAY_URL, appStoreLink } from '../lib/appstore';
 import { TRIAL_NOTE } from '../lib/site';
-const day = kjv['Psalms 118:24'];
 
+const day = kjv['Psalms 118:24'];
 const title = 'Daily Scriptures | Bible Bedtimes';
-const description = 'Read a sample Scripture passage and teaching from Bible Bedtimes. Tonight’s complete passage and Daily Teaching are free in the iPhone and iPad app.';
+const description = 'Read a sample Scripture passage and teaching from Bible Bedtimes. Tonight’s complete passage and Daily Teaching are free on iOS and Android.';
+const appleUrl = appStoreLink('site_daily_scriptures');
 
 const steps = [
   {
@@ -25,77 +28,98 @@ const steps = [
   },
 ];
 ---
-<BaseLayout title={title} description={description}>
+<BaseLayout title={title} description={description} readFont>
   <Header />
-  <main>
-    <section class="band">
-      <img src="/assets/app/hero-shepherd-dusk-900.webp" alt="" width="720" height="405" class="band-art band-art-blur" />
-      <div aria-hidden="true" class="band-wash"></div>
-      <div class="wrap pt-[30px] pb-10 sm:pt-14 sm:pb-16"><div class="measure">
+  <main class="dev-main">
+    <section class="dev-band">
+      <img src="/assets/app/hero-shepherd-dusk-900.webp" alt="" width="720" height="405" class="dev-band__art" />
+      <div aria-hidden="true" class="dev-band__wash"></div>
+      <div class="wrap dev-hero">
         <p class="eyebrow">Daily Scriptures</p>
-        <h1 class="h1-page mt-4">
+        <h1 class="h1-page">
           A quiet moment<br />in God’s Word
         </h1>
-        <p class="lead mt-4 sm:mt-[22px]">
-          Tonight’s complete Scripture passage and Daily Teaching are free in the app.
-          Here is a sample of the gentle rhythm you can expect.
+        <p class="lead">
+          Tonight’s complete Scripture passage and Daily Teaching are free in the app. Here is a sample of the evening rhythm.
         </p>
-        <div class="mt-[26px] sm:mt-8" data-app-cta>
-          <div class="flex flex-col sm:flex-row sm:flex-wrap gap-3 sm:gap-[14px]">
-            <a href={appStoreLink('site_daily_scriptures')} class="btn-gold">
-              Download on the App Store
-            </a>
-            <a href="/devotionals/" class="btn-outline">
-              See devotionals
-            </a>
-          </div>
-          <p class="mt-3.5 small text-cream/[0.82]" data-trial-note>{TRIAL_NOTE}</p>
+        <div class="desk-only-stores max-w-[520px] mx-auto" data-app-cta>
+          <StorePair appUrl={appleUrl} desktopRow centered idPrefix="ds" />
+          <p class="trial-note" data-trial-note>{TRIAL_NOTE}</p>
         </div>
-      </div></div>
-    </section>
-
-    <section aria-labelledby="sample-heading" class="bg-night pt-10 sm:pt-16">
-      <div class="wrap"><div class="measure panel px-[22px] py-7 sm:px-9 sm:py-9">
-        <p class="eyebrow">A sample from the app</p>
-        <h2 id="sample-heading" class="mt-3 h2-page">The Lord is my shepherd</h2>
-        <blockquote class="mt-7 border-l-2 border-gold pl-5 sm:pl-7 font-serif font-medium text-[22px] sm:text-[28px] leading-snug text-parchment">
-          “The LORD is my shepherd; I shall not want.”
-        </blockquote>
-        <p class="mt-3 pl-5 sm:pl-7 small font-semibold text-gold-light">Psalm 23:1 · King James Version</p>
-        <h3 class="mt-9 h3-page">From the Daily Teaching</h3>
-        <p class="mt-3 text-cream/[0.82]">Psalm 23 begins with a simple confession of trust. David does not begin with what he lacks, but with who the Lord is.</p>
-        <p class="mt-5 small text-cream/70">This is an example, not today’s live passage. Open Bible Bedtimes for tonight’s complete Scripture and teaching.</p>
-      </div></div>
-    </section>
-
-    <section aria-labelledby="how-heading" class="bg-night pt-12 sm:pt-16 pb-[52px] sm:pb-[88px]">
-      <div class="wrap">
-        <h2 id="how-heading" class="h2-page mb-8 sm:mb-10">
-          How it works
-        </h2>
-        <ol class="grid grid-cols-1 sm:grid-cols-3 gap-5">
-          {steps.map((step, index) => (
-            <li class="panel p-7 flex flex-col gap-3">
-              <span class="w-10 h-10 rounded-full border border-gold/60 text-gold-light inline-grid place-items-center font-serif font-semibold">
-                {index + 1}
-              </span>
-              <h3 class="h3-page">{step.title}</h3>
-              <p class="text-cream/[0.82]">{step.description}</p>
-            </li>
-          ))}
-        </ol>
       </div>
     </section>
 
-    <section aria-label="Verse" class="bg-night-deep text-cream border-t border-cream/[0.12]">
-      <div class="wrap py-6 text-center">
-      <p class="font-serif italic text-[20px] sm:text-[22px] leading-snug">
-        <span aria-hidden="true" class="text-gold-light mr-2">☾</span>
-        &ldquo;{day.text}&rdquo;
-        <span class="text-gold-light font-semibold not-italic ml-2">— {day.reference} (KJV)</span>
-      </p>
+    <section aria-labelledby="sample-heading" class="dev-ground dev-card-sec">
+      <div class="wrap">
+        <figure class="parchment-card scripture-card">
+          <p class="scripture-card__ref">Sample passage · Psalm 23:1</p>
+          <h2 id="sample-heading" class="scripture-card__title">The Lord is my shepherd</h2>
+          <blockquote class="scripture-card__quote">&ldquo;The LORD is my shepherd; I shall not want.&rdquo;</blockquote>
+          <figcaption class="scripture-card__attr">Psalm 23:1 · King James Version</figcaption>
+          <div class="scripture-ornament" aria-hidden="true">
+            <span class="scripture-ornament__line"></span>
+            <span class="scripture-ornament__dot"></span>
+            <span class="scripture-ornament__line"></span>
+          </div>
+        </figure>
+
+        <div class="teaching-block">
+          <h3 class="teaching-block__overline">From the Daily Teaching</h3>
+          <p class="teaching-block__p">Psalm 23 begins with a simple confession of trust. David does not begin with what he lacks, but with who the Lord is.</p>
+          <p class="teaching-block__note">This is an example, not today’s live passage. Open Bible Bedtimes for tonight’s complete Scripture and teaching.</p>
+        </div>
+
+        <p class="mob-store-route is-centered mt-2.5 gap-x-5">
+          <a href="/download/" data-open-store-picker data-picker-apple={appleUrl} data-picker-ct="site_daily_scriptures">App Store &amp; Google Play →</a>
+        </p>
+
+        <div class="dev-col mt-[34px] max-w-[860px]">
+          <h2 id="how-heading" class="h2-page text-center">How it works</h2>
+          <ol class="how-steps">
+            {steps.map((step, index) => (
+              <li>
+                <span class="how-steps__num">{index + 1}</span>
+                <div>
+                  <h3 class="h3-page">{step.title}</h3>
+                  <p class="small text-cream/[0.82] mt-1">{step.description}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+          <div class="mt-6 text-center">
+            <a href="/devotionals/" class="quiet-link">See devotionals <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
+
+        <div class="mob-only-lower-cta" data-app-cta>
+          <p class="eyebrow !text-[11px]">Get the app</p>
+          <p class="mob-store-route is-centered mt-1 gap-x-5">
+            <a href={appleUrl} data-store="apple" data-ct="site_daily_scriptures">App Store</a>
+            <a href={GOOGLE_PLAY_URL} data-store="play">Google Play</a>
+          </p>
+          <p class="trial-note" data-trial-note>{TRIAL_NOTE}</p>
+        </div>
+      </div>
+    </section>
+
+    <section aria-label="Verse" class="verse-strip">
+      <div class="wrap">
+        <p>&ldquo;{day.text}&rdquo; <span class="ref">— {day.reference} (KJV)</span></p>
+        <div class="scripture-ornament scripture-ornament--gold mt-3.5" aria-hidden="true">
+          <span class="scripture-ornament__line"></span>
+          <span class="scripture-ornament__dot"></span>
+          <span class="scripture-ornament__line"></span>
+        </div>
       </div>
     </section>
   </main>
   <Footer />
 </BaseLayout>
+
+<style>
+  @media (max-width: 639px) {
+    .dev-main :global(.eyebrow) { font-size: 12px; letter-spacing: 0.14em; }
+    .dev-main .h2-page { font-size: 30px; line-height: 1.1; }
+    .dev-main .h3-page { font-size: 22px; }
+  }
+</style>

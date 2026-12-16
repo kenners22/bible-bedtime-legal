@@ -74,9 +74,23 @@
   .btn-gold:hover {
     background: linear-gradient(180deg, #E4C36F 0%, #C99A3E 55%, #946821 100%);
   }
+  /* A second store button: filled night surface with warm gold outline. */
+  .btn-play {
+    @apply btn text-cream;
+    background: rgba(16, 42, 70, 0.88);
+    border: 1.5px solid rgba(215, 168, 74, 0.72);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+  }
+  .btn-play:hover {
+    background: rgba(22, 54, 88, 0.96);
+    border-color: #E4C36F;
+  }
   /* A second button: outlined, never filled. */
   .btn-outline {
     @apply btn bg-transparent text-cream border border-cream/40 hover:bg-white/[0.06] hover:border-cream/60;
+  }
+  .btn-navy {
+    @apply inline-flex items-center justify-center rounded-full bg-parchment-ink text-parchment font-semibold transition-colors duration-150 hover:bg-night-raised;
   }
   .eyebrow {
     @apply text-gold-light uppercase font-semibold;
@@ -195,26 +209,317 @@
   margin-top: 18px !important;
 }
 
-/* Pre-launch Android notice: desktop shows the App Store button plus a quiet
-   coming-soon line; iPhone shows the App Store button only; Android phones show
-   the coming-soon line and a quiet iPhone/iPad link with no Play button or badge. */
-.store-soon,
-.store-android-only {
+[hidden] {
+  display: none !important;
+}
+
+/* Dual-store button pairs: always show both App Store and Google Play where rendered. */
+.store-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  width: 100%;
+}
+.store-pair--stack {
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+.store-pair .store-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 54px;
+  padding: 8px 12px;
+  border-radius: 9999px;
+  text-align: center;
+  text-decoration: none;
+  font-family: Inter, 'Inter Fallback', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  line-height: 1.15;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+.store-btn__name {
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.store-btn__sub {
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.store-btn.btn-gold .store-btn__sub {
+  color: rgba(7, 20, 38, 0.78);
+}
+.store-btn.btn-play .store-btn__sub {
+  color: #E4C36F;
+}
+.store-pair .store-btn--row {
+  flex-direction: row;
+  justify-content: space-between;
+  padding: 10px 20px;
+  min-height: 56px;
+  text-align: left;
+  gap: 12px;
+}
+.store-btn--row .store-btn__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.store-btn--row .store-btn__name {
+  font-size: 16px;
+}
+.store-btn--row .store-btn__sub {
+  font-size: 12px;
+}
+.store-btn--row .store-btn__arrow {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+.store-btn--row.btn-gold .store-btn__arrow {
+  color: #071426;
+}
+.store-btn--row.btn-play .store-btn__arrow {
+  color: #E4C36F;
+}
+.store-btn__full {
   display: none;
 }
-@media (min-width: 1024px) {
-  .store-soon {
-    display: block;
+.store-btn__short {
+  display: inline;
+}
+@media (max-width: 359px) {
+  .store-pair {
+    gap: 8px;
+  }
+  .store-pair .store-btn {
+    padding: 8px 8px;
+  }
+  .store-btn__name {
+    font-size: 14px;
+  }
+  .store-btn__sub {
+    font-size: 10.5px;
+  }
+  .store-pair .store-btn--row {
+    padding: 10px 14px;
+  }
+  .store-btn--row .store-btn__name {
+    font-size: 14.5px;
   }
 }
-html[data-visitor='android'] .store-ios-btn {
+@media (min-width: 640px) {
+  .store-pair--desktop-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    width: auto;
+  }
+  .store-pair--desktop-row.is-centered {
+    justify-content: center;
+  }
+  .store-pair--desktop-row .store-btn {
+    flex-direction: row;
+    min-height: 52px;
+    padding: 0 24px;
+    gap: 0;
+  }
+  .store-pair--desktop-row .store-btn__full {
+    display: inline;
+  }
+  .store-pair--desktop-row .store-btn__short,
+  .store-pair--desktop-row .store-btn__sub,
+  .store-pair--desktop-row .store-btn__arrow {
+    display: none;
+  }
+  .store-pair--desktop-row .store-btn__name {
+    font-size: 16.5px;
+  }
+}
+
+.trial-note {
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: rgba(248, 243, 232, 0.82);
+}
+@media (min-width: 640px) {
+  .trial-note {
+    font-size: 14.5px;
+    line-height: 1.48;
+  }
+}
+.quiet-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #E4C36F;
+}
+.quiet-link:hover {
+  color: #F0D88E;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Mobile hides duplicate stacked store buttons on pages where the sticky banner
+   carries the one-tap store action; desktop keeps both buttons intact. */
+.desk-only-stores,
+.desk-only-trial {
   display: none;
 }
-html[data-visitor='android'] .store-soon {
-  display: block;
+.mob-only-lower-cta {
+  margin: 28px auto 0;
+  max-width: 520px;
+  padding-top: 22px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  text-align: center;
 }
-html[data-visitor='android'] .store-android-only {
+.mob-only-lower-cta .trial-note {
+  margin: 6px auto 0;
+  max-width: 42ch;
+}
+.mob-store-route {
+  margin-top: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  font-size: 13.5px;
+  color: rgba(248, 243, 232, 0.82);
+}
+.mob-store-route.is-centered {
+  justify-content: center;
+}
+.mob-store-route a {
   display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  font-weight: 600;
+  color: #E4C36F;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.mob-store-route a:hover {
+  color: #F0D88E;
+}
+@media (min-width: 1024px) {
+  .desk-only-stores,
+  .desk-only-trial {
+    display: block;
+  }
+  .mob-store-route,
+  .mob-only-lower-cta {
+    display: none;
+  }
+}
+
+/* Centred cream & bronze Scripture passage card matching the app. */
+.scripture-card {
+  background: linear-gradient(180deg, #F3E7D3 0%, #E4D4BA 100%);
+  color: #071426;
+  border-radius: 22px;
+  padding: 22px 20px 18px;
+  text-align: center;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.28);
+  max-width: 640px;
+  margin: 0 auto;
+}
+.scripture-card--full {
+  padding: 28px 22px 24px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+}
+.scripture-card__ref {
+  font-family: Inter, 'Inter Fallback', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  color: #7A4F16;
+}
+.scripture-card__title {
+  margin-top: 8px;
+  font-family: 'Cormorant Garamond', 'Cormorant Fallback', Georgia, serif;
+  font-weight: 600;
+  font-size: 24px;
+  line-height: 1.15;
+  color: #071426;
+  text-wrap: balance;
+}
+.scripture-card__quote {
+  margin-top: 10px;
+  font-family: 'Cormorant Garamond', 'Cormorant Fallback', Georgia, serif;
+  font-weight: 500;
+  font-style: normal;
+  font-size: 22px;
+  line-height: 1.45;
+  color: #071426;
+  text-wrap: balance;
+}
+.scripture-card__attr {
+  margin-top: 10px;
+  font-family: Inter, 'Inter Fallback', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-size: 14px;
+  line-height: 1.35;
+  color: rgba(7, 20, 38, 0.8);
+}
+.scripture-ornament {
+  margin: 14px auto 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.scripture-ornament__line {
+  width: 28px;
+  height: 1px;
+  background: #7A4F16;
+}
+.scripture-ornament__dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 9999px;
+  background: #7A4F16;
+}
+.scripture-ornament--gold .scripture-ornament__line,
+.scripture-ornament--gold .scripture-ornament__dot {
+  background: rgba(215, 168, 74, 0.65);
+}
+.scripture-card__cta {
+  margin-top: 20px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 22px;
+  font-size: 15px;
+  font-weight: 600;
+}
+@media (min-width: 640px) {
+  .scripture-card {
+    padding: 34px 40px 28px;
+  }
+  .scripture-card__title {
+    font-size: 28px;
+    margin-top: 10px;
+  }
+  .scripture-card__quote {
+    font-size: 28px;
+    margin-top: 12px;
+  }
+  .scripture-ornament {
+    margin-top: 18px;
+  }
 }
 
 /* Hide the resting first-screen guide CTA while the post-sample card is visible. */

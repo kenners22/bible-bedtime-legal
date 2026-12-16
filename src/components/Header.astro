@@ -1,12 +1,17 @@
 ---
+import { GOOGLE_PLAY_URL, appStoreLink } from '../lib/appstore';
+import { TRIAL_NOTE } from '../lib/site';
+import StorePair from './StorePair.astro';
+
 interface Props {
   locale?: 'en' | 'es';
 }
 
-import { appStoreLink } from '../lib/appstore';
-
 const { locale = 'en' } = Astro.props;
 const isSpanish = locale === 'es';
+const currentPath = Astro.url.pathname.replace(/\/?$/, '/');
+const headerAppleUrl = appStoreLink('site_header');
+
 const navLinks = isSpanish
   ? [
       { label: 'Historias bíblicas', href: '/bible-stories/' },
@@ -24,29 +29,85 @@ const navLinks = isSpanish
     ];
 const name = isSpanish ? 'Bible Bedtime' : 'Bible Bedtimes';
 ---
-<header class:list={["site-header sticky top-0 z-50 border-b border-cream/[0.12]", isSpanish && "is-es"]}>
-  <div class="wrap head-row flex h-[60px] lg:h-16 items-center sm:gap-6 lg:gap-9">
-    <a href="/" class="brand mr-auto flex min-h-[44px] min-w-0 items-center sm:gap-3" aria-label={isSpanish ? 'Inicio de Bible Bedtime' : 'Bible Bedtimes home'}>
-      <img
-        src="/assets/bible-bedtimes-mark-20261127.webp"
-        alt=""
-        width="40"
-        height="40"
-        class="brand-mark h-8 w-8 shrink-0 lg:h-10 lg:w-10"
-      />
-      <span class="brand-name whitespace-nowrap font-serif font-semibold leading-none text-cream">{name}</span>
+<header class:list={['site-header sticky top-0 z-50 border-b', isSpanish ? 'is-es border-cream/[0.12]' : 'is-en']}>
+  <div class:list={['wrap head-row flex items-center', isSpanish && 'h-[60px] lg:h-16 sm:gap-6 lg:gap-9']}>
+    <a href="/" class:list={['brand mr-auto flex min-h-[44px] min-w-0 items-center', isSpanish && 'sm:gap-3']} aria-label={isSpanish ? 'Inicio de Bible Bedtime' : 'Bible Bedtimes home'}>
+      {isSpanish ? (
+        <>
+          <img
+            src="/assets/bible-bedtimes-mark-20261127.webp"
+            alt=""
+            width="40"
+            height="40"
+            class="brand-mark h-8 w-8 shrink-0 lg:h-10 lg:w-10"
+          />
+          <span class="brand-name whitespace-nowrap font-serif font-semibold leading-none text-cream">{name}</span>
+        </>
+      ) : (
+        <>
+          <span class="brand-icon-wrap" aria-hidden="true">
+            <img
+              src="/assets/bible-bedtimes-mark-20261127.webp"
+              alt=""
+              width="40"
+              height="40"
+              class="brand-mark"
+            />
+          </span>
+          <span class="brand-text">
+            <span class="brand-name">{name}</span>
+            <span class="brand-sub">Free · iOS &amp; Android</span>
+          </span>
+        </>
+      )}
     </a>
 
-    <nav aria-label={isSpanish ? 'Principal' : 'Primary'} class="hidden lg:flex items-center gap-[30px] text-[16px] font-medium text-cream/[0.82]">
+    <nav aria-label={isSpanish ? 'Principal' : 'Primary'} class="desk-nav hidden lg:flex items-center gap-[30px] text-[16px] font-medium text-cream/[0.82]">
       {navLinks.map((link) => (
-        <a href={link.href} class="inline-flex min-h-[44px] items-center hover:text-gold-light transition-colors">{link.label}</a>
+        <a
+          href={link.href}
+          aria-current={!isSpanish && currentPath === link.href ? 'page' : undefined}
+          class="inline-flex min-h-[44px] items-center hover:text-gold-light transition-colors"
+        >{link.label}</a>
       ))}
     </nav>
 
-    <a
-      href={isSpanish ? '/daily-scriptures/' : appStoreLink('site_header')}
-      class="head-btn btn-gold shrink-0"
-    >{isSpanish ? 'Empieza gratis' : 'Get the app'}</a>
+    {isSpanish ? (
+      <a href="/daily-scriptures/" class="head-btn btn-gold shrink-0">Empieza gratis</a>
+    ) : (
+      <>
+        <a
+          href={headerAppleUrl}
+          class="head-btn head-btn--ios btn-gold shrink-0"
+          data-banner-store="apple"
+          data-ct="site_header"
+          aria-label="Download Bible Bedtimes on the App Store"
+        >
+          <svg class="head-btn__dl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14" /></svg>
+          <span>App Store</span>
+        </a>
+        <a
+          href={GOOGLE_PLAY_URL}
+          class="head-btn head-btn--android btn-gold shrink-0"
+          data-banner-store="play"
+          aria-label="Get Bible Bedtimes on Google Play"
+        >
+          <svg class="head-btn__dl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14" /></svg>
+          <span>Google Play</span>
+        </a>
+        <a
+          href="/download/"
+          class="head-btn head-btn--fallback btn-gold shrink-0"
+          data-store-picker-toggle
+          aria-expanded="false"
+          aria-controls="store-picker"
+          aria-haspopup="dialog"
+        >
+          <span>Get the app</span>
+          <svg class="head-btn__chev" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 7.75L10 12.25l4.5-4.5" /></svg>
+        </a>
+      </>
+    )}
 
     <button
       type="button"
@@ -55,92 +116,433 @@ const name = isSpanish ? 'Bible Bedtime' : 'Bible Bedtimes';
       aria-controls="site-menu"
       aria-label={isSpanish ? 'Menú' : 'Menu'}
     >
-      <svg class="menu-open-icon h-[26px] w-[26px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
-      <svg class="menu-close-icon hidden h-[26px] w-[26px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      <svg class="menu-open-icon h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+      <svg class="menu-close-icon hidden h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
     </button>
   </div>
+
+  {!isSpanish && (
+    <div id="store-picker" class="store-popover" role="dialog" aria-label="Choose your app store" hidden>
+      <div class="store-popover__head">
+        <div>
+          <p class="eyebrow">Get Bible Bedtimes</p>
+          <p class="store-popover__title">Choose your store</p>
+        </div>
+        <button type="button" class="popover-close" data-store-picker-close aria-label="Close store picker">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+      </div>
+      <StorePair appUrl={headerAppleUrl} variant="row" desktopRow={false} idPrefix="hdr" />
+      <p class="store-popover__terms" data-trial-note>{TRIAL_NOTE}</p>
+      <div class="store-popover__foot">
+        <a href="/download/" class="quiet-link">All download details &amp; QR code <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+  )}
 
   <div id="site-menu" class="site-menu lg:hidden" hidden>
     <nav aria-label={isSpanish ? 'Principal móvil' : 'Primary mobile'} class="wrap pb-5 pt-1.5">
       <ul>
         {navLinks.map((link) => (
           <li class="border-b border-cream/[0.12]">
-            <a href={link.href} class="flex h-[52px] items-center justify-between text-[18px] text-cream hover:text-gold-light">
+            <a
+              href={link.href}
+              aria-current={!isSpanish && currentPath === link.href ? 'page' : undefined}
+              class="flex h-[50px] items-center justify-between text-[17.5px] text-cream hover:text-gold-light"
+            >
               {link.label}
               <svg class="h-5 w-5 text-cream/70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
             </a>
           </li>
         ))}
       </ul>
+      {!isSpanish && (
+        <div class="site-menu__stores">
+          <p class="eyebrow">Get the app · Both stores</p>
+          <StorePair appUrl={headerAppleUrl} desktopRow={false} idPrefix="menu" />
+        </div>
+      )}
     </nav>
   </div>
-  <div class="menu-scrim lg:hidden" hidden></div>
+  <div class="header-scrim" hidden></div>
   <noscript>
     <style>
       /* Without JavaScript the menu button can't open the panel, so the five
-         links show under the bar instead, as they always did. */
+         links (and both store buttons on English pages) show under the bar. */
       @media (max-width: 1023px) {
         .site-header { position: relative !important; }
         .site-header .menu-btn { display: none !important; }
-        .site-header #site-menu { display: block !important; position: static; }
+        .site-header #site-menu[hidden],
+        .site-header #site-menu { display: block !important; position: static !important; }
       }
     </style>
   </noscript>
 </header>
 
-<script is:inline>
+<script>
   (() => {
-    const header = document.currentScript.previousElementSibling;
+    const header = document.querySelector('body > header.site-header');
+    if (!header) return;
     const button = header.querySelector('.menu-btn');
     const menu = header.querySelector('#site-menu');
-    const scrim = header.querySelector('.menu-scrim');
-    const setOpen = (open, returnFocus) => {
+    const scrim = header.querySelector('.header-scrim');
+    const primaryToggle = header.querySelector('[data-store-picker-toggle]');
+    const popover = header.querySelector('#store-picker');
+    const popoverClose = popover ? popover.querySelector('[data-store-picker-close]') : null;
+    const popoverApple = popover ? popover.querySelector('#hdr-apple') : null;
+    const defaultAppleHref = popoverApple ? popoverApple.getAttribute('href') : null;
+    const defaultAppleCt = popoverApple ? popoverApple.getAttribute('data-ct') : null;
+    const APPLE_PREFIX = 'https://apps.apple.com/app/apple-store/id6773492861?';
+    let lastOpener = null;
+
+    const applyPickerApple = (trigger) => {
+      if (!popoverApple || !defaultAppleHref) return;
+      const customHref = trigger ? trigger.getAttribute('data-picker-apple') : null;
+      const customCt = trigger ? trigger.getAttribute('data-picker-ct') : null;
+      if (customHref && customHref.startsWith(APPLE_PREFIX)) {
+        popoverApple.setAttribute('href', customHref);
+        if (customCt) popoverApple.setAttribute('data-ct', customCt);
+      } else {
+        const qrHref = document.documentElement.dataset.qrAppleHref;
+        const qrCt = document.documentElement.dataset.qrAppleCt;
+        popoverApple.setAttribute('href', qrHref || defaultAppleHref);
+        if (qrCt || defaultAppleCt) popoverApple.setAttribute('data-ct', qrCt || defaultAppleCt);
+      }
+    };
+
+    const syncScrim = () => {
+      if (!scrim) return;
+      const anyOpen = (popover && !popover.hidden) || (menu && !menu.hidden);
+      scrim.hidden = !anyOpen;
+    };
+
+    const setPicker = (open, returnFocus) => {
+      if (!popover) return;
+      if (open && menu && !menu.hidden) setMenu(false, false);
+      if (primaryToggle) primaryToggle.setAttribute('aria-expanded', String(open));
+      popover.hidden = !open;
+      header.classList.toggle('picker-open', open);
+      syncScrim();
+      if (open) {
+        const first = popover.querySelector('a');
+        if (first) first.focus({ preventScroll: true });
+      } else {
+        applyPickerApple(null);
+        if (returnFocus) {
+          const target = lastOpener || primaryToggle;
+          if (target && target.isConnected && target.getBoundingClientRect().width > 0) target.focus();
+        }
+      }
+    };
+
+    const setMenu = (open, returnFocus) => {
+      if (!button || !menu) return;
+      if (open && popover && !popover.hidden) setPicker(false, false);
       button.setAttribute('aria-expanded', String(open));
       menu.hidden = !open;
-      scrim.hidden = !open;
       header.classList.toggle('is-open', open);
-      if (open) menu.querySelector('a').focus();
-      else if (returnFocus) button.focus();
+      syncScrim();
+      if (open) {
+        const first = menu.querySelector('a');
+        if (first) first.focus();
+      } else if (returnFocus) {
+        button.focus();
+      }
     };
-    button.addEventListener('click', () => setOpen(button.getAttribute('aria-expanded') !== 'true', true));
-    scrim.addEventListener('click', () => setOpen(false, true));
+
+    if (popover) {
+      document.addEventListener('click', (event) => {
+        const trigger = event.target instanceof Element
+          ? event.target.closest('[data-store-picker-toggle], [data-open-store-picker]')
+          : null;
+        if (!trigger) return;
+        // Preserve href="/download/" for no-JS, modified or non-primary clicks.
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+        event.preventDefault();
+        const switchingOpener = !popover.hidden && lastOpener !== trigger;
+        lastOpener = trigger;
+        if (popover.hidden || switchingOpener) {
+          applyPickerApple(trigger);
+          setPicker(true, true);
+        } else {
+          setPicker(false, true);
+        }
+      });
+      if (popoverClose) popoverClose.addEventListener('click', () => setPicker(false, true));
+    }
+
+    if (button) {
+      button.addEventListener('click', () => setMenu(button.getAttribute('aria-expanded') !== 'true', true));
+    }
+    if (scrim) {
+      scrim.addEventListener('click', () => {
+        if (popover && !popover.hidden) setPicker(false, true);
+        if (menu && !menu.hidden) setMenu(false, true);
+      });
+    }
     document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' && button.getAttribute('aria-expanded') === 'true') setOpen(false, true);
+      if (event.key !== 'Escape') return;
+      if (popover && !popover.hidden) setPicker(false, true);
+      else if (button && button.getAttribute('aria-expanded') === 'true') setMenu(false, true);
     });
-    // Close it when focus leaves the header.
     header.addEventListener('focusout', (event) => {
-      if (button.getAttribute('aria-expanded') === 'true' && !header.contains(event.relatedTarget) && event.relatedTarget) setOpen(false, false);
+      const next = event.relatedTarget;
+      if (!next || header.contains(next)) return;
+      if (button && button.getAttribute('aria-expanded') === 'true') setMenu(false, false);
+      if (popover && !popover.hidden && !(next instanceof Element && next.closest('[data-open-store-picker]'))) {
+        setPicker(false, false);
+      }
     });
-    // Where focus last landed. The wide layout's CSS can hide the menu, and the
-    // browser drop its focus to the page, before the change below is reported;
-    // that drop fires no focusin, so this still says the menu.
+
+    // Track whether focus was last inside the menu in case widening to desktop
+    // hides the menu and drops focus to body before the change listener runs.
     let focusInMenu = false;
-    document.addEventListener('focusin', (event) => { focusInMenu = menu.contains(event.target); });
-    // Close it when the window grows to the wide layout. If the focus was in
-    // the menu, move it to the first link in the bar so it isn't lost.
+    document.addEventListener('focusin', (event) => { focusInMenu = Boolean(menu && menu.contains(event.target)); });
     matchMedia('(min-width: 1024px)').addEventListener('change', (event) => {
-      if (!event.matches || button.getAttribute('aria-expanded') !== 'true') return;
+      if (!event.matches || !button || button.getAttribute('aria-expanded') !== 'true') return;
       const active = document.activeElement;
       const dropped = !active || active === document.body;
       const hadFocus = menu.contains(active) || (dropped && focusInMenu);
-      setOpen(false, false);
-      if (hadFocus) header.querySelector('nav[aria-label] a').focus();
+      setMenu(false, false);
+      if (hadFocus) {
+        const firstNav = header.querySelector('nav[aria-label] a');
+        if (firstNav) firstNav.focus();
+      }
     });
   })();
 </script>
 
-<style>
+<style is:global>
   .site-header {
     background: rgba(7, 20, 38, 0.92);
     -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
   }
-  .brand-name { font-size: 20px; }
-  .head-btn { min-height: 44px; padding: 0 16px; font-size: 16px; }
-  @media (min-width: 1024px) {
-    .brand-name { font-size: 24px; }
-    .head-btn { min-height: 48px; padding: 0 22px; }
+  .site-header.is-en {
+    background: rgba(7, 20, 38, 0.96);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    border-bottom-color: rgba(215, 168, 74, 0.24);
   }
+  .is-en .head-row {
+    height: 62px;
+    gap: 8px;
+    padding-left: 14px;
+    padding-right: 10px;
+  }
+  .is-en .brand {
+    gap: 9px;
+  }
+  .brand-icon-wrap {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    background: #0B1F36;
+    border: 1px solid rgba(215, 168, 74, 0.34);
+    padding: 3px;
+    flex-shrink: 0;
+  }
+  .is-en .brand-mark {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  .brand-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    gap: 1px;
+  }
+  .is-en .brand-name {
+    font-family: 'Cormorant Garamond', 'Cormorant Fallback', Georgia, serif;
+    font-weight: 600;
+    font-size: 18.5px;
+    line-height: 1.02;
+    color: #F8F3E8;
+    white-space: nowrap;
+  }
+  .brand-sub {
+    font-family: Inter, 'Inter Fallback', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.15;
+    color: rgba(248, 243, 232, 0.74);
+    white-space: nowrap;
+  }
+  .is-en .head-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 44px;
+    padding: 0 13px;
+    border-radius: 9999px;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.15;
+    white-space: nowrap;
+  }
+  .head-btn__dl,
+  .head-btn__chev {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+  }
+  .head-btn__chev {
+    transition: transform 150ms ease;
+  }
+  .head-btn[aria-expanded='true'] .head-btn__chev {
+    transform: rotate(180deg);
+  }
+  .is-en .head-btn--ios,
+  .is-en .head-btn--android {
+    display: none;
+  }
+  @media (max-width: 1023px) {
+    html[data-platform='ios'] .is-en .head-btn--ios { display: inline-flex; }
+    html[data-platform='ios'] .is-en .head-btn--fallback { display: none; }
+    html[data-platform='android'] .is-en .head-btn--android { display: inline-flex; }
+    html[data-platform='android'] .is-en .head-btn--fallback { display: none; }
+  }
+  .is-en .menu-btn {
+    margin-right: -4px;
+  }
+  @media (max-width: 369px) {
+    .is-en .head-row { padding-left: 10px; padding-right: 6px; gap: 5px; }
+    .is-en .brand { gap: 7px; }
+    .brand-icon-wrap { width: 32px; height: 32px; border-radius: 8px; }
+    .is-en .brand-name { font-size: 17px; }
+    .brand-sub { font-size: 10.5px; }
+    .is-en .head-btn { padding: 0 10px; font-size: 13px; }
+  }
+  @media (max-width: 359px) {
+    .is-en .head-row { padding-left: 8px; padding-right: 4px; gap: 4px; }
+    .is-en .brand { gap: 5px; }
+    .brand-icon-wrap { width: 28px; height: 28px; border-radius: 7px; padding: 2px; }
+    .is-en .brand-name { font-size: 15.5px; }
+    .brand-sub { font-size: 9.5px; }
+    .is-en .head-btn { padding: 0 8px; font-size: 12px; gap: 3px; }
+    .head-btn__dl, .head-btn__chev { width: 12px; height: 12px; }
+  }
+  @media (min-width: 640px) and (max-width: 1023px) {
+    .is-en .head-row { padding-left: 28px; padding-right: 22px; gap: 14px; }
+    .is-en .brand-name { font-size: 20px; }
+    .is-en .head-btn { padding: 0 16px; font-size: 15px; }
+  }
+  @media (min-width: 1024px) {
+    .site-header.is-en {
+      background: rgba(7, 20, 38, 0.92);
+      border-bottom-color: rgba(248, 243, 232, 0.12);
+    }
+    .is-en .head-row {
+      height: 64px;
+      gap: 36px;
+      padding-left: 56px;
+      padding-right: 56px;
+    }
+    .is-en .brand { gap: 12px; }
+    .brand-icon-wrap {
+      width: 40px;
+      height: 40px;
+      border-radius: 0;
+      background: none;
+      border: 0;
+      padding: 0;
+    }
+    .is-en .brand-name { font-size: 24px; line-height: 1; }
+    .brand-sub { display: none; }
+    .is-en .desk-nav a[aria-current='page'] { color: #E4C36F; }
+    .is-en .head-btn { min-height: 48px; padding: 0 20px; font-size: 16px; }
+  }
+
+  .header-scrim {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    height: 100vh;
+    height: 100dvh;
+    z-index: 1;
+    background: rgba(0, 0, 0, 0.58);
+  }
+  @media (min-width: 1024px) {
+    .header-scrim { background: rgba(0, 0, 0, 0.34); }
+  }
+  .store-popover {
+    position: absolute;
+    top: calc(100% + 10px);
+    left: 14px;
+    right: 14px;
+    z-index: 3;
+    background: #102A46;
+    border: 1px solid rgba(215, 168, 74, 0.42);
+    border-radius: 22px;
+    padding: 18px 18px 10px;
+    box-shadow: 0 24px 56px rgba(0, 0, 0, 0.56);
+  }
+  @media (min-width: 640px) {
+    .store-popover {
+      left: auto;
+      right: 40px;
+      width: 360px;
+    }
+  }
+  @media (min-width: 1024px) {
+    .store-popover {
+      right: max(56px, calc((100vw - 1180px) / 2 + 56px));
+      width: 372px;
+    }
+  }
+  .store-popover__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .store-popover__title {
+    font-family: 'Cormorant Garamond', 'Cormorant Fallback', Georgia, serif;
+    font-weight: 600;
+    font-size: 22px;
+    line-height: 1.1;
+    color: #F8F3E8;
+    margin-top: 3px;
+  }
+  .popover-close {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin: -10px -10px 0 0;
+    border-radius: 9999px;
+    color: rgba(248, 243, 232, 0.82);
+  }
+  .popover-close:hover {
+    color: #F8F3E8;
+    background: rgba(255, 255, 255, 0.06);
+  }
+  .popover-close svg {
+    width: 20px;
+    height: 20px;
+  }
+  .store-popover__terms {
+    margin-top: 12px;
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: rgba(248, 243, 232, 0.82);
+  }
+  .store-popover__foot {
+    margin-top: 4px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .store-popover__foot .quiet-link {
+    width: 100%;
+    justify-content: space-between;
+    font-size: 14px;
+  }
+
   .site-menu {
     position: absolute;
     top: 100%;
@@ -148,47 +550,60 @@ const name = isSpanish ? 'Bible Bedtime' : 'Bible Bedtimes';
     right: 0;
     z-index: 2;
     background: #071426;
-    border-bottom: 1px solid rgba(248, 243, 232, 0.12);
+    border-bottom: 1px solid rgba(215, 168, 74, 0.24);
+    box-shadow: 0 20px 44px rgba(0, 0, 0, 0.52);
   }
-  .menu-scrim {
-    position: absolute;
-    top: 100%;
-    left: 0;
-    right: 0;
-    height: 100vh;
-    z-index: 1;
-    background: rgba(0, 0, 0, 0.58);
+  .is-es .site-menu {
+    border-bottom-color: rgba(248, 243, 232, 0.12);
+    box-shadow: none;
   }
-  .site-menu[hidden], .menu-scrim[hidden] { display: none; }
+  .site-menu__stores {
+    margin-top: 16px;
+    padding: 14px;
+    border-radius: 18px;
+    background: #102A46;
+    border: 1px solid rgba(248, 243, 232, 0.12);
+  }
+  .site-menu__stores .eyebrow {
+    font-size: 11px;
+    margin-bottom: 10px;
+  }
+  .site-menu__stores .store-btn {
+    min-height: 48px;
+    padding: 6px 10px;
+  }
+  .site-menu__stores .store-btn__name {
+    font-size: 14.5px;
+  }
+  .site-menu__stores .store-btn__sub {
+    font-size: 11px;
+  }
   .is-open .menu-open-icon { display: none; }
   .is-open .menu-close-icon { display: block; }
-  /* Phones: the name, the button and the menu button stay on one row from
-     320px up. First the gaps and side padding shrink, then the name, then the
-     button's side padding. Nothing is hidden and nothing wraps. */
+
+  /* Spanish header preserved as shipped. */
+  .is-es .brand-name { font-size: 20px; }
+  .is-es .head-btn { min-height: 44px; padding: 0 16px; font-size: 16px; }
+  @media (min-width: 1024px) {
+    .is-es .brand-name { font-size: 24px; }
+    .is-es .head-btn { min-height: 48px; padding: 0 22px; }
+  }
   @media (max-width: 639px) {
-    .head-row { gap: 10px; }
-    .brand { gap: 9px; }
-    .menu-btn { margin-right: -8px; }
+    .is-es .head-row { gap: 10px; }
+    .is-es .brand { gap: 9px; }
+    .is-es .menu-btn { margin-right: -8px; }
   }
   @media (max-width: 399px) {
-    .head-row { gap: 6px; padding-left: 14px; padding-right: 14px; }
-    .brand { gap: 7px; }
-    .brand-name { font-size: 18px; }
-    .head-btn { padding: 0 14px; }
-    .menu-btn { margin-right: -6px; }
-  }
-  @media (max-width: 359px) {
-    .head-row { gap: 4px; padding-left: 12px; padding-right: 12px; }
-    .brand { gap: 6px; }
-    .brand-mark { width: 28px; height: 28px; }
-    .brand-name { font-size: 17px; }
-    .head-btn { padding: 0 10px; font-size: 15px; }
-  }
-  /* The Spanish button's words are longer. */
-  @media (max-width: 399px) {
+    .is-es .head-row { gap: 6px; padding-left: 14px; padding-right: 14px; }
+    .is-es .brand { gap: 7px; }
+    .is-es .brand-name { font-size: 18px; }
     .is-es .head-btn { padding: 0 10px; font-size: 15px; }
+    .is-es .menu-btn { margin-right: -6px; }
   }
   @media (max-width: 359px) {
+    .is-es .head-row { gap: 4px; padding-left: 12px; padding-right: 12px; }
+    .is-es .brand { gap: 6px; }
+    .is-es .brand-mark { width: 28px; height: 28px; }
     .is-es .brand-name { font-size: 16px; }
     .is-es .head-btn { padding: 0 8px; font-size: 14px; }
   }
