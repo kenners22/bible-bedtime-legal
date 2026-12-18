@@ -72,3 +72,109 @@ export function downloadQrLink(qrCampaign: string): string {
   }
   return `${DOWNLOAD_CHOOSER_URL}?ct=${encodeURIComponent(qrCampaign)}`;
 }
+
+// Google Play attribution for English store links.
+// The canonical listing (GOOGLE_PLAY_URL) stays plain for structured data,
+// /llms.txt and sameAs; only the visible store buttons carry campaign tags.
+// - utm_campaign: the page family the visitor came from (few, stable values,
+//   so Play Console's small numbers stay readable). Each top guide is its
+//   own family; home, download and story pages are grouped.
+// - utm_content: the placement, the same token as that button's Apple ct
+//   where one exists, so App Store Connect and Play Console line up.
+// - referrer: the URL-encoded UTM set Google Play passes to the Install
+//   Referrer API. The top-level utm_source and utm_campaign are what Play
+//   Console's store listing acquisition report reads.
+// Values are fixed at build time from allowlisted tokens; nothing from the
+// visitor's own address or query is ever copied in.
+export const PLAY_PACKAGE = 'uk.biblebedtime';
+export const PLAY_UTM_SOURCE = 'biblebedtime.uk';
+export const PLAY_UTM_MEDIUM = 'referral';
+export const PLAY_LINK_PREFIX = `${GOOGLE_PLAY_URL}&referrer=`;
+
+export const PAGE_FAMILIES = [
+  'site_home',
+  'site_download',
+  'site_stories',
+  'site_guide_prayers',
+  'site_guide_psalms_sleep',
+  'site_guide_sleep_stories',
+  'site_guide_verses_sleep',
+  'site_kids',
+  'site_compare',
+  'site_daily',
+  'site_other',
+] as const;
+export type PageFamily = (typeof PAGE_FAMILIES)[number];
+
+const FAMILY_BY_PATH: Record<string, PageFamily> = {
+  '/': 'site_home',
+  '/download/': 'site_download',
+  '/stories/': 'site_stories',
+  '/bible-stories/': 'site_stories',
+  '/bedtime-prayers-for-adults/': 'site_guide_prayers',
+  '/psalms-for-sleep/': 'site_guide_psalms_sleep',
+  '/bible-sleep-stories/': 'site_guide_sleep_stories',
+  '/bible-verses-for-sleep/': 'site_guide_verses_sleep',
+  '/bible-bedtime-stories-for-kids/': 'site_kids',
+  '/christian-sleep-app-comparison/': 'site_compare',
+  '/daily-scriptures/': 'site_daily',
+  '/devotionals/': 'site_daily',
+};
+
+/** The page family for a site path (build time, from Astro.url.pathname). */
+export function pageFamily(pathname: string): PageFamily {
+  const path = `/${pathname.replace(/index\.html$/, '').replace(/^\/+|\/+$/g, '')}/`.replace(/^\/\/$/, '/');
+  if (FAMILY_BY_PATH[path]) return FAMILY_BY_PATH[path];
+  if (path.startsWith('/stories/')) return 'site_stories';
+  return 'site_other';
+}
+
+const TOKEN = /^[a-z0-9_]{1,40}$/;
+
+/** Google Play listing link tagged with the page family and placement. */
+export function playStoreLink(placement: string, family: PageFamily): string {
+  if (!TOKEN.test(placement)) throw new Error(`Invalid Play placement token: ${placement}`);
+  if (!(PAGE_FAMILIES as readonly string[]).includes(family)) throw new Error(`Unknown Play page family: ${family}`);
+  const referrer = [
+    ['utm_source', PLAY_UTM_SOURCE],
+    ['utm_medium', PLAY_UTM_MEDIUM],
+    ['utm_campaign', family],
+    ['utm_content', placement],
+  ].map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
+  return `${PLAY_LINK_PREFIX}${encodeURIComponent(referrer)}&utm_source=${encodeURIComponent(PLAY_UTM_SOURCE)}&utm_campaign=${encodeURIComponent(family)}`;
+}
+
+/** Play link paired with an App Store campaign link: same placement token as its ct. */
+export function playLinkForApple(appleUrl: string, family: PageFamily): string {
+  const ct = new URL(appleUrl).searchParams.get('ct');
+  if (!ct) throw new Error(`App Store link has no campaign token: ${appleUrl}`);
+  return playStoreLink(ct, family);
+}
+
+// Where each QR token is printed, so a scan that lands on /download/?ct=
+// still credits the page the code was on.
+const QR_FAMILY_BY_BASE: Record<string, PageFamily> = {
+  site_home_hero: 'site_home',
+  site_download: 'site_download',
+  site_stories_index: 'site_stories',
+  site_guide_psalms_sleep: 'site_guide_psalms_sleep',
+  site_guide_sleep_stories: 'site_guide_sleep_stories',
+  site_guide_prayers: 'site_guide_prayers',
+  site_guide_verses_sleep: 'site_guide_verses_sleep',
+  site_compare: 'site_compare',
+  site_kids: 'site_kids',
+};
+
+export function qrFamily(qrCampaign: string): PageFamily {
+  const base = qrCampaign.replace(/(_t)?_qr$/, '');
+  const family = Object.prototype.hasOwnProperty.call(QR_FAMILY_BY_BASE, base) ? QR_FAMILY_BY_BASE[base] : undefined;
+  if (!family || !Object.prototype.hasOwnProperty.call(QR_APPLE_LINKS, qrCampaign)) {
+    throw new Error(`Unknown QR campaign token: ${qrCampaign}`);
+  }
+  return family;
+}
+
+// Same allowlist as QR_APPLE_LINKS, for the Google Play choices on /download/.
+export const QR_PLAY_LINKS: Record<string, string> = Object.fromEntries(
+  Object.keys(QR_APPLE_LINKS).map((ct) => [ct, playStoreLink(ct, qrFamily(ct))]),
+);

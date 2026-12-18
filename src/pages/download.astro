@@ -4,12 +4,13 @@ import Header from '../components/Header.astro';
 import StorePair from '../components/StorePair.astro';
 import Footer from '../components/Footer.astro';
 
-import { GOOGLE_PLAY_URL, QR_APPLE_LINKS, appStoreLink, downloadQrLink } from '../lib/appstore';
+import { QR_APPLE_LINKS, QR_PLAY_LINKS, appStoreLink, downloadQrLink, pageFamily, playLinkForApple } from '../lib/appstore';
 import { PRICE_TEXT, TRIAL_TEXT, TRIAL_NOTE } from '../lib/site';
 import { stories } from '../lib/stories';
 
 const appStore = appStoreLink('site_download_top');
 const appStoreBottom = appStoreLink('site_download_bottom');
+const playBottom = playLinkForApple(appStoreBottom, pageFamily(Astro.url.pathname));
 const qrLink = downloadQrLink('site_download_qr');
 const total = stories.length;
 ---
@@ -95,7 +96,7 @@ const total = stories.length;
           <p class="mob-store-route is-centered">
             <a href={appStoreBottom} data-store="apple" data-ct="site_download_bottom" data-download-apple>App Store</a>
             <span aria-hidden="true" class="text-cream/40">·</span>
-            <a href={GOOGLE_PLAY_URL} data-store="play">Google Play</a>
+            <a href={playBottom} data-store="play" data-ct="site_download_bottom">Google Play</a>
           </p>
           <p class="trial-note mt-2.5" data-trial-note>{TRIAL_NOTE}</p>
         </div>
@@ -105,16 +106,22 @@ const total = stories.length;
   <Footer />
 </BaseLayout>
 
-<script is:inline define:vars={{ QR_APPLE_LINKS }}>
+<script is:inline define:vars={{ QR_APPLE_LINKS, QR_PLAY_LINKS }}>
   (() => {
+    // Only exact allowlisted QR tokens are honoured; the store links use the
+    // prebuilt values, never anything copied from the address.
     const ct = new URLSearchParams(window.location.search).get('ct');
-    if (!ct || !Object.prototype.hasOwnProperty.call(QR_APPLE_LINKS, ct)) return;
-    const mapped = QR_APPLE_LINKS[ct];
-    document.documentElement.dataset.qrAppleHref = mapped;
-    document.documentElement.dataset.qrAppleCt = ct;
-    for (const link of document.querySelectorAll('a[data-store="apple"], a[data-banner-store="apple"]')) {
-      link.setAttribute('href', mapped);
-      link.setAttribute('data-ct', ct);
+    const has = (map) => Boolean(ct) && Object.prototype.hasOwnProperty.call(map, ct);
+    if (!has(QR_APPLE_LINKS) || !has(QR_PLAY_LINKS)) return;
+    const root = document.documentElement.dataset;
+    root.qrAppleHref = QR_APPLE_LINKS[ct];
+    root.qrPlayHref = QR_PLAY_LINKS[ct];
+    root.qrCt = ct;
+    for (const [store, mapped] of [['apple', QR_APPLE_LINKS[ct]], ['play', QR_PLAY_LINKS[ct]]]) {
+      for (const link of document.querySelectorAll(`a[data-store="${store}"], a[data-banner-store="${store}"]`)) {
+        link.setAttribute('href', mapped);
+        link.setAttribute('data-ct', ct);
+      }
     }
   })();
 </script>

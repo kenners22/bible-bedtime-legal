@@ -5,13 +5,14 @@ import Header from '../components/Header.astro';
 import StorePair from '../components/StorePair.astro';
 import Footer from '../components/Footer.astro';
 import kjv from '../data/kjv.json';
-import { GOOGLE_PLAY_URL, appStoreLink } from '../lib/appstore';
+import { appStoreLink, pageFamily, playLinkForApple } from '../lib/appstore';
 import { TRIAL_NOTE } from '../lib/site';
 
 const day = kjv['Psalms 118:24'];
 const title = 'Daily Scriptures | Bible Bedtimes';
 const description = 'Read a sample Scripture passage and teaching from Bible Bedtimes. Tonight’s complete passage and Daily Teaching are free on iOS and Android.';
 const appleUrl = appStoreLink('site_daily_scriptures');
+const playUrl = playLinkForApple(appleUrl, pageFamily(Astro.url.pathname));
 
 const steps = [
   {
@@ -70,7 +71,7 @@ const steps = [
         </div>
 
         <p class="mob-store-route is-centered mt-2.5 gap-x-5">
-          <a href="/download/" data-open-store-picker data-picker-apple={appleUrl} data-picker-ct="site_daily_scriptures">App Store &amp; Google Play →</a>
+          <a href="/download/" data-open-store-picker data-picker-apple={appleUrl} data-picker-play={playUrl} data-picker-ct="site_daily_scriptures">App Store &amp; Google Play →</a>
         </p>
 
         <div class="dev-col mt-[34px] max-w-[860px]">
@@ -95,7 +96,7 @@ const steps = [
           <p class="eyebrow !text-[11px]">Get the app</p>
           <p class="mob-store-route is-centered mt-1 gap-x-5">
             <a href={appleUrl} data-store="apple" data-ct="site_daily_scriptures">App Store</a>
-            <a href={GOOGLE_PLAY_URL} data-store="play">Google Play</a>
+            <a href={playUrl} data-store="play" data-ct="site_daily_scriptures">Google Play</a>
           </p>
           <p class="trial-note" data-trial-note>{TRIAL_NOTE}</p>
         </div>

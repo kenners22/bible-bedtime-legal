@@ -8,6 +8,7 @@ import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
+import { playUrl } from './play-links.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const dist = path.join(root, 'dist');
@@ -231,7 +232,7 @@ test.describe('the player, on a test build with a stand-in sample', () => {
     await expect(ended).not.toContainText(/free trial|Premium/i);
     await expect(ended.locator('[data-sample-price-note]')).toHaveCount(0);
     await expect(ended.locator('a[data-store="apple"]')).toHaveAttribute('href', /ct=site_st_genesis_end(&|$)/);
-    await expect(ended.locator('a[data-store="play"]')).toHaveAttribute('href', 'https://play.google.com/store/apps/details?id=uk.biblebedtime');
+    await expect(ended.locator('a[data-store="play"]')).toHaveAttribute('href', playUrl('site_stories', 'site_st_genesis_end'));
     await expect(page.locator('[data-sample-live]')).toHaveText(
       `That was two minutes of ${TITLE}. The whole 18 minutes are free in the app. No subscription needed.`,
     );
@@ -275,7 +276,7 @@ test.describe('the player, on a test build with a stand-in sample', () => {
     const href = new URL(await ended.locator('a[data-store="apple"]').getAttribute('href'));
     expect(href.searchParams.get('ct')).toBe('site_st_psalm_23_end');
     expect(href.searchParams.get('ppid')).toBe('fe89002d-946b-4bc9-b981-d5663935c1bf');
-    await expect(ended.locator('a[data-store="play"]')).toHaveAttribute('href', 'https://play.google.com/store/apps/details?id=uk.biblebedtime');
+    await expect(ended.locator('a[data-store="play"]')).toHaveAttribute('href', playUrl('site_stories', 'site_st_psalm_23_end'));
 
     // Listen again hides the end card, restores the player and replays.
     const replayBtn = ended.locator('[data-sample-replay]');
