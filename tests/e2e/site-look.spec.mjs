@@ -74,9 +74,9 @@ test.describe('header', () => {
 
   test('the integrated sticky phone banner shows App Store on iPhone, Google Play on Android, and Get the app on unknown devices', async ({ browser }) => {
     const cases = [
-      { ua: IPHONE_UA, width: 390, platform: 'ios', visible: '.head-btn--ios', label: 'App Store', href: HEADER_APPLE_URL },
-      { ua: ANDROID_UA, width: 390, platform: 'android', visible: '.head-btn--android', label: 'Google Play', href: PLAY_URL },
-      { ua: ANDROID_UA, width: 320, platform: 'android', visible: '.head-btn--android', label: 'Google Play', href: PLAY_URL },
+      { ua: IPHONE_UA, width: 390, platform: 'ios', visible: '.head-btn--ios', label: 'Download Bible Bedtimes on the App Store', href: HEADER_APPLE_URL },
+      { ua: ANDROID_UA, width: 390, platform: 'android', visible: '.head-btn--android', label: 'Get Bible Bedtimes on Google Play', href: PLAY_URL },
+      { ua: ANDROID_UA, width: 320, platform: 'android', visible: '.head-btn--android', label: 'Get Bible Bedtimes on Google Play', href: PLAY_URL },
       { ua: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36', width: 390, platform: 'other', visible: '.head-btn--fallback', label: 'Get the app', href: '/download/' },
     ];
     for (const c of cases) {
@@ -88,7 +88,14 @@ test.describe('header', () => {
       await expect(visibleBtns, `${c.platform}@${c.width}`).toHaveCount(1);
       const btn = page.locator(`body > header ${c.visible}`);
       await expect(btn).toBeVisible();
-      await expect(btn).toHaveText(c.label);
+      if (c.platform === 'other') await expect(btn).toHaveText(c.label);
+      else {
+        await expect(btn).toHaveAccessibleName(c.label);
+        const badge = btn.locator('img');
+        await expect(badge).toHaveAttribute('src', c.platform === 'ios' ? '/assets/badges/app-store.svg' : '/assets/badges/google-play.svg');
+        expect(Math.round((await badge.boundingBox()).height), `${c.platform}@${c.width} badge height`).toBe(40);
+        await expect(page.locator('body > header .brand-sub')).toBeHidden();
+      }
       await expect(btn).toHaveAttribute('href', c.href);
       expect(Math.round((await btn.boundingBox()).height)).toBeGreaterThanOrEqual(44);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -157,7 +164,6 @@ test.describe('header', () => {
       const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, userAgent: IPHONE_UA });
       const page = await ctx.newPage();
       for (const [route, expectedCt] of [
-        ['/', 'site_home_hero'],
         ['/devotionals/', 'site_devotionals'],
         ['/daily-scriptures/', 'site_daily_scriptures'],
       ]) {
@@ -184,19 +190,19 @@ test.describe('header', () => {
       }
       await ctx.close();
     }
-    // Unknown phone 390px: hero route uses site_home_hero while header Get the app keeps site_header.
+    // Unknown phone 390px: an inline route uses its own placement while header Get the app keeps site_header.
     {
       const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, userAgent: 'Mozilla/5.0 (X11; Linux x86_64)' });
       const page = await ctx.newPage();
-      await gotoLocal(page, '/');
+      await gotoLocal(page, '/daily-scriptures/');
       await page.locator('[data-open-store-picker]').first().click();
-      expect(new URL(await page.locator('#hdr-apple').getAttribute('href')).searchParams.get('ct')).toBe('site_home_hero');
-      await expect(page.locator('#hdr-play')).toHaveAttribute('href', playUrl('site_home', 'site_home_hero'));
+      expect(new URL(await page.locator('#hdr-apple').getAttribute('href')).searchParams.get('ct')).toBe('site_daily_scriptures');
+      await expect(page.locator('#hdr-play')).toHaveAttribute('href', playUrlFor('/daily-scriptures/', 'site_daily_scriptures'));
       // Switching straight to the header opener resets both choices to site_header.
       await page.locator('[data-store-picker-toggle]').click();
       await expect(page.locator('#store-picker')).toBeVisible();
       await expect(page.locator('#hdr-apple')).toHaveAttribute('href', HEADER_APPLE_URL);
-      await expect(page.locator('#hdr-play')).toHaveAttribute('href', PLAY_URL);
+      await expect(page.locator('#hdr-play')).toHaveAttribute('href', playUrlFor('/daily-scriptures/', 'site_header'));
       await page.keyboard.press('Escape');
       await expect(page.locator('#store-picker')).toBeHidden();
       await ctx.close();
@@ -232,14 +238,22 @@ test.describe('download buttons', () => {
         const attrs = m[1];
         const href = attrs.match(/href="([^"]+)"/)?.[1]?.replaceAll('&amp;', '&') ?? '';
         const isGold = /class="[^"]*\bbtn-gold\b/.test(attrs);
-        const isPlayBtn = /class="[^"]*\bbtn-play\b/.test(attrs);
+        const isPlayBtn = /class="[^"]*\bstore-badge--play\b/.test(attrs);
+        const isBadge = /class="[^"]*\bstore-badge\b/.test(attrs);
         const toApple = href.startsWith('https://apps.apple.com/app/apple-store/id6773492861');
         const parsedPlay = parsePlay(href);
         // Every Google Play button is tagged, and credited to the page it is on.
         const toPlay = parsedPlay !== null && parsedPlay.family === familyFor(`/${rel}`);
         expect(href, `${rel} untagged Google Play link`).not.toBe(PLAY_LISTING);
         if (href.startsWith('https://play.google.com/store/apps/')) expect(toPlay, `${rel} ${href}`).toBe(true);
-        const words = textOf(m[2]).trim();
+        // A badge's words are its official artwork's alt text; its image must be the unmodified file for its store.
+        const words = textOf(m[2].replace(/<img\b[^>]*\balt="([^"]*)"[^>]*>/g, ' $1 ')).trim();
+        if (isBadge) {
+          const src = m[2].match(/<img\b[^>]*\bsrc="([^"]+)"/)?.[1];
+          expect(src, `${rel} ${href}`).toBe(isPlayBtn ? '/assets/badges/google-play.svg' : '/assets/badges/app-store.svg');
+          expect(isPlayBtn ? toPlay : toApple, `${rel} badge ${href}`).toBe(true);
+          expect(attrs, `${rel} badge accessible name`).toMatch(/aria-label="[^"]+"/);
+        }
 
         if (isPlayBtn) {
           expect(toPlay, `${rel} ${href}`).toBe(true);
@@ -357,7 +371,7 @@ test.describe('story pages', () => {
 
     await page.setViewportSize({ width: 375, height: 812 });
     const narrow = await art.boundingBox();
-    const button = await page.locator('.story-b a.btn-gold').boundingBox();
+    const button = await page.locator('.story-b a.store-badge--apple').boundingBox();
     expect(narrow.y).toBeGreaterThan(button.y + button.height);
   });
 

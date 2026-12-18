@@ -12,5 +12,5 @@ interface Props {
 const { appUrl, centered = false, class: className = '' } = Astro.props;
 ---
 <div class:list={['store-zone', className]} data-store-zone>
-  <StorePair appUrl={appUrl} desktopRow centered={centered} />
+  <StorePair appUrl={appUrl} centered={centered} />
 </div>

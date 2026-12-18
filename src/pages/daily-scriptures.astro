@@ -44,7 +44,7 @@ const steps = [
           Tonight’s complete Scripture passage and Daily Teaching are free in the app. Here is a sample of the evening rhythm.
         </p>
         <div class="desk-only-stores max-w-[520px] mx-auto" data-app-cta>
-          <StorePair appUrl={appleUrl} desktopRow centered idPrefix="ds" />
+          <StorePair appUrl={appleUrl} centered idPrefix="ds" />
           <p class="trial-note" data-trial-note>{TRIAL_NOTE}</p>
         </div>
       </div>
@@ -94,10 +94,7 @@ const steps = [
 
         <div class="mob-only-lower-cta" data-app-cta>
           <p class="eyebrow !text-[11px]">Get the app</p>
-          <p class="mob-store-route is-centered mt-1 gap-x-5">
-            <a href={appleUrl} data-store="apple" data-ct="site_daily_scriptures">App Store</a>
-            <a href={playUrl} data-store="play" data-ct="site_daily_scriptures">Google Play</a>
-          </p>
+          <StorePair appUrl={appleUrl} playUrl={playUrl} platform appleLabel="App Store" playLabel="Google Play" class="mob-store-badges mt-2.5" />
           <p class="trial-note" data-trial-note>{TRIAL_NOTE}</p>
         </div>
       </div>

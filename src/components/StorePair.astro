@@ -1,18 +1,22 @@
 ---
-// Dual-store download pair showing both the App Store and Google Play on every
-// device without hiding either store by user agent.
+// Dual-store download pair: the official App Store badge first, then the
+// Google Play badge, on every device without hiding either store by user agent.
 import { pageFamily, playLinkForApple } from '../lib/appstore';
+import StoreBadge from './StoreBadge.astro';
 
 interface Props {
   /** Tracked App Store campaign link (includes pt, ct, mt and any ppid). */
   appUrl: string;
   /** Tagged Google Play link. Defaults to this page's family with the Apple ct as placement. */
   playUrl?: string;
-  /** 'pill' renders a 2-column compact pair on phones; 'row' stacks full rows with chevrons. */
+  /** 'row' keeps the chooser's longer accessible names (iPhone and iPad / Android). */
   variant?: 'pill' | 'row';
-  /** Expand to classic single-line side-by-side pills from 640px up. */
-  desktopRow?: boolean;
-  /** Centre the buttons in desktopRow mode. */
+  /** Below 1024px on a recognised iPhone or Android phone show only that platform's badge. */
+  platform?: boolean;
+  /** Override the accessible names, e.g. to keep a former text link's name. */
+  appleLabel?: string;
+  playLabel?: string;
+  /** Centre the badges. Below 1024px pairs are always centred. */
   centered?: boolean;
   /** Optional id prefix for the two links (e.g. "dl-top" -> dl-top-apple / dl-top-play). */
   idPrefix?: string;
@@ -23,7 +27,9 @@ const {
   appUrl,
   playUrl = playLinkForApple(appUrl, pageFamily(Astro.url.pathname)),
   variant = 'pill',
-  desktopRow = true,
+  platform = false,
+  appleLabel,
+  playLabel,
   centered = false,
   idPrefix,
   class: className = '',
@@ -32,75 +38,21 @@ const {
 const ct = new URL(appUrl).searchParams.get('ct') ?? undefined;
 const isRow = variant === 'row';
 ---
-<div
-  class:list={[
-    'store-pair',
-    isRow && 'store-pair--stack',
-    desktopRow && 'store-pair--desktop-row',
-    centered && 'is-centered',
-    className,
-  ]}
-  data-store-choice
->
-  {isRow ? (
-    <>
-      <a
-        id={idPrefix ? `${idPrefix}-apple` : undefined}
-        href={appUrl}
-        class="store-btn store-btn--row btn-gold"
-        data-store="apple"
-        data-ct={ct}
-        aria-label="Download Bible Bedtimes on the App Store for iPhone and iPad"
-      >
-        <span class="store-btn__text">
-          <span class="store-btn__name">Download on the App Store</span>
-          <span class="store-btn__sub">iPhone &amp; iPad · Free to start</span>
-        </span>
-        <span class="store-btn__arrow" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6" /></svg>
-        </span>
-      </a>
-      <a
-        id={idPrefix ? `${idPrefix}-play` : undefined}
-        href={playUrl}
-        class="store-btn store-btn--row btn-play"
-        data-store="play"
-        data-ct={ct}
-        aria-label="Get Bible Bedtimes on Google Play for Android"
-      >
-        <span class="store-btn__text">
-          <span class="store-btn__name">Get it on Google Play</span>
-          <span class="store-btn__sub">Android · Free to start</span>
-        </span>
-        <span class="store-btn__arrow" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6" /></svg>
-        </span>
-      </a>
-    </>
-  ) : (
-    <>
-      <a
-        id={idPrefix ? `${idPrefix}-apple` : undefined}
-        href={appUrl}
-        class="store-btn btn-gold"
-        data-store="apple"
-        data-ct={ct}
-        aria-label="Download Bible Bedtimes on the App Store"
-      >
-        <span class="store-btn__name"><span class="store-btn__short">App Store</span><span class="store-btn__full">Download on the App Store</span></span>
-        <span class="store-btn__sub">iPhone &amp; iPad</span>
-      </a>
-      <a
-        id={idPrefix ? `${idPrefix}-play` : undefined}
-        href={playUrl}
-        class="store-btn btn-play"
-        data-store="play"
-        data-ct={ct}
-        aria-label="Get Bible Bedtimes on Google Play"
-      >
-        <span class="store-btn__name"><span class="store-btn__short">Google Play</span><span class="store-btn__full">Get it on Google Play</span></span>
-        <span class="store-btn__sub">Android</span>
-      </a>
-    </>
-  )}
+<div class:list={['store-pair', platform && 'store-pair--platform', centered && 'is-centered', className]} data-store-choice>
+  <StoreBadge
+    store="apple"
+    id={idPrefix ? `${idPrefix}-apple` : undefined}
+    href={appUrl}
+    data-store="apple"
+    data-ct={ct}
+    aria-label={appleLabel ?? (isRow ? 'Download Bible Bedtimes on the App Store for iPhone and iPad' : 'Download Bible Bedtimes on the App Store')}
+  />
+  <StoreBadge
+    store="play"
+    id={idPrefix ? `${idPrefix}-play` : undefined}
+    href={playUrl}
+    data-store="play"
+    data-ct={ct}
+    aria-label={playLabel ?? (isRow ? 'Get Bible Bedtimes on Google Play for Android' : 'Get Bible Bedtimes on Google Play')}
+  />
 </div>

@@ -29,7 +29,7 @@ const total = stories.length;
           <div class="mt-[18px] sm:mt-7" data-app-cta>
             <div class="dl-chooser-box">
               <p class="dl-chooser-label">Choose your store</p>
-              <StorePair appUrl={appStore} variant="row" desktopRow idPrefix="dl-top" />
+              <StorePair appUrl={appStore} variant="row" idPrefix="dl-top" />
             </div>
             <p class="trial-note mt-3 max-w-[46ch]" data-trial-note>{TRIAL_NOTE}</p>
             <p class="dl-subnote">Tonight’s King James passage and Daily Teaching are free too. <a href="/bible-stories/" class="inline">Explore the stories →</a></p>
@@ -91,13 +91,9 @@ const total = stories.length;
         <p class="small text-cream/70 mt-2.5 mx-auto max-w-[48ch]">Premium adds all {total} stories, timers up to 10 hours, All night (up to 10 hours) listening, offline audio downloads, nightly prayers, closing blessings and the teaching archive.</p>
         <div class="mt-[22px] mx-auto max-w-[520px]" data-app-cta>
           <div class="desk-only-stores">
-            <StorePair appUrl={appStoreBottom} desktopRow centered idPrefix="dl-bot" />
+            <StorePair appUrl={appStoreBottom} centered idPrefix="dl-bot" />
           </div>
-          <p class="mob-store-route is-centered">
-            <a href={appStoreBottom} data-store="apple" data-ct="site_download_bottom" data-download-apple>App Store</a>
-            <span aria-hidden="true" class="text-cream/40">·</span>
-            <a href={playBottom} data-store="play" data-ct="site_download_bottom">Google Play</a>
-          </p>
+          <StorePair appUrl={appStoreBottom} playUrl={playBottom} appleLabel="App Store" playLabel="Google Play" class="mob-store-badges" />
           <p class="trial-note mt-2.5" data-trial-note>{TRIAL_NOTE}</p>
         </div>
       </div>

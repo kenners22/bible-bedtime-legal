@@ -175,7 +175,7 @@ test.describe('all five landing pages: first screen on iPhone, Android and deskt
 
       if (item.isGuide) {
         await expect(page.locator('nav[aria-label="Breadcrumb"]')).toBeHidden();
-        await expect(page.locator('aside.app-panel a.btn-gold')).toHaveCount(1);
+        await expect(page.locator('aside.app-panel a.store-badge--apple')).toHaveCount(1);
       }
 
       const player = page.locator(item.playerSelector);
@@ -188,7 +188,9 @@ test.describe('all five landing pages: first screen on iPhone, Android and deskt
       // Integrated sticky header shows one-tap App Store on iPhone.
       const headerApple = page.locator('header a.head-btn--ios');
       await expect(headerApple).toBeVisible();
-      await expect(headerApple).toHaveText('App Store');
+      await expect(headerApple).toHaveAccessibleName('Download Bible Bedtimes on the App Store');
+      await expect(headerApple.locator('img')).toHaveAttribute('src', '/assets/badges/app-store.svg');
+      expect(Math.round((await headerApple.locator('img').boundingBox()).height)).toBe(40);
       expect(new URL(await headerApple.getAttribute('href')).searchParams.get('ct')).toBe('site_header');
 
       const playerBox = await player.boundingBox();
@@ -223,12 +225,13 @@ test.describe('all five landing pages: first screen on iPhone, Android and deskt
         expect(panelHref.searchParams.get('ppid')).toBe(item.ppid);
         await expect(page.locator('aside.app-panel a[data-store="play"]')).toHaveAttribute('href', playUrlFor(item.route, item.ct));
       } else {
-        // Home avoids duplicate stacked hero store buttons on phones; chooser link sits inside the fold.
+        // Home avoids duplicate hero store buttons on phones: the header badge is the one-tap
+        // store action, the menu has both badges, and the old store row under the player is gone.
         await expect(page.locator(`${item.storeScope} a[data-store="apple"]`)).toBeHidden();
-        const routeLink = page.locator(`${item.trialScope} [data-open-store-picker]`);
-        await expect(routeLink).toBeVisible();
-        const routeBox = await routeLink.boundingBox();
-        expect(routeBox.y + routeBox.height, 'home chooser route <= fold').toBeLessThanOrEqual(IPHONE_FOLD);
+        await expect(page.locator('[data-hero-cta] [data-open-store-picker]')).toHaveCount(0);
+        await expect(page.locator(item.trialScope)).toBeHidden();
+        const headerBox = await headerApple.boundingBox();
+        expect(headerBox.y + headerBox.height, 'home header badge <= fold').toBeLessThanOrEqual(IPHONE_FOLD);
         expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThan(7600);
         await expect(page.locator('main .final-cta [data-trial-note]')).toHaveText(TRIAL_NOTE);
       }
@@ -254,7 +257,9 @@ test.describe('all five landing pages: first screen on iPhone, Android and deskt
       const headerPlay = page.locator('header a.head-btn--android');
       await expect(player).toBeVisible();
       await expect(headerPlay).toBeVisible();
-      await expect(headerPlay).toHaveText('Google Play');
+      await expect(headerPlay).toHaveAccessibleName('Get Bible Bedtimes on Google Play');
+      await expect(headerPlay.locator('img')).toHaveAttribute('src', '/assets/badges/google-play.svg');
+      expect(Math.round((await headerPlay.locator('img').boundingBox()).height)).toBe(40);
       await expect(headerPlay).toHaveAttribute('href', playUrlFor(item.route, 'site_header'));
       await expect(page.locator('body')).not.toContainText(/coming soon/i);
 
@@ -278,9 +283,10 @@ test.describe('all five landing pages: first screen on iPhone, Android and deskt
         expect(href.searchParams.get('ppid')).toBe(item.ppid);
         expect(href.searchParams.get('mt')).toBe('8');
       } else {
-        const routeLink = page.locator(`${item.trialScope} [data-open-store-picker]`);
-        await expect(routeLink).toBeVisible();
-        expect((await routeLink.boundingBox()).y + (await routeLink.boundingBox()).height).toBeLessThanOrEqual(ANDROID_FOLD);
+        // The header Google Play badge is the home page's phone store action; the hero store row is gone.
+        await expect(page.locator(`${item.trialScope}`)).toBeHidden();
+        await expect(page.locator('[data-hero-cta] [data-open-store-picker]')).toHaveCount(0);
+        expect((await headerPlay.boundingBox()).y + (await headerPlay.boundingBox()).height).toBeLessThanOrEqual(ANDROID_FOLD);
       }
 
       // Axe clean on Android view.
@@ -523,7 +529,7 @@ test.describe('Psalms guide playable chips', () => {
     await expect(ended91).toContainText(`The other 14 minutes are in the app with Premium: ${TRIAL_TERMS}`);
     await expect(page.locator('[data-early-cta]')).toBeHidden();
 
-    const href = new URL(await ended91.locator('a.btn-gold').getAttribute('href'));
+    const href = new URL(await ended91.locator('a.store-badge--apple').getAttribute('href'));
     expect(href.searchParams.get('ct')).toBe('site_guide_psalms_sleep_end');
     expect(href.searchParams.get('ppid')).toBe('fe89002d-946b-4bc9-b981-d5663935c1bf');
 

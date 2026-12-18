@@ -1,13 +1,14 @@
 ---
 import GuideLayout from '../layouts/GuideLayout.astro';
 import GuideHeroAction from '../components/GuideHeroAction.astro';
+import StoreBadge from '../components/StoreBadge.astro';
 import Verse from '../components/Verse.astro';
 import { appStoreLink, playStoreLink } from '../lib/appstore';
 
 const placement = 'site_guide_prayers_after1';
 const stores = [
-  { store: 'apple', label: 'App Store', href: appStoreLink(placement, 'adults') },
-  { store: 'play', label: 'Google Play', href: playStoreLink(placement, 'site_guide_prayers') },
+  { store: 'apple' as const, label: 'App Store', href: appStoreLink(placement, 'adults') },
+  { store: 'play' as const, label: 'Google Play', href: playStoreLink(placement, 'site_guide_prayers') },
 ];
 
 // Asterisks mark the words to print in gold.
@@ -149,12 +150,7 @@ const faqs = [
             <p class="invitation-copy">Read tonight’s Scripture and teaching free. Premium adds a bedtime prayer and blessing.</p>
             <div class="actions" data-store-choice>
               {stores.map(({ store, label, href }) => (
-                <a class="btn-gold scripture-card__cta" href={href} data-store={store} data-ct={placement}>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14" />
-                  </svg>
-                  <span>{label}</span>
-                </a>
+                <StoreBadge store={store} href={href} data-store={store} data-ct={placement} aria-label={label} />
               ))}
             </div>
           </aside>
@@ -255,31 +251,17 @@ const faqs = [
     text-wrap: balance;
   }
   .actions {
+    --badge-h: 48px;
     display: flex;
     justify-content: center;
     flex-wrap: wrap;
     gap: 14px;
     margin-top: 16px;
   }
-  .actions a {
-    margin: 0;
-    min-width: min(156px, 100%);
-    max-width: 100%;
-    padding: 10px 16px;
-    font-size: 1rem;
-    box-shadow: 0 4px 12px #0004;
-    background: linear-gradient(#F0D88E, #D7A84A 55%, #B88935);
-  }
-  @media (forced-colors: active) {
-    .actions a { border: 1px solid LinkText; }
-  }
-  .actions a:hover { background: var(--gold); }
-  .actions svg { width: 17px; height: 17px; }
-
   /* The mobile menu still offers both stores. Without detection show both here too. */
   @media (max-width: 1023px) {
-    :global(html[data-platform="ios"]) .actions [data-store="play"],
-    :global(html[data-platform="android"]) .actions [data-store="apple"] { display: none; }
+    :global(html[data-platform="ios"]) .actions :global([data-store="play"]),
+    :global(html[data-platform="android"]) .actions :global([data-store="apple"]) { display: none; }
   }
   @media (min-width: 640px) {
     .prayers .scripture-card { margin-top: 26px; }
