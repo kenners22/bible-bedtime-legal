@@ -2,7 +2,15 @@
 import GuideLayout from '../layouts/GuideLayout.astro';
 import GuideHeroAction from '../components/GuideHeroAction.astro';
 import Verse from '../components/Verse.astro';
+import { appStoreLink, playStoreLink } from '../lib/appstore';
 
+const placement = 'site_guide_prayers_after1';
+const stores = [
+  { store: 'apple', label: 'App Store', href: appStoreLink(placement, 'adults') },
+  { store: 'play', label: 'Google Play', href: playStoreLink(placement, 'site_guide_prayers') },
+];
+
+// Asterisks mark the words to print in gold.
 const prayers = [
   {
     id: 'peace',
@@ -10,8 +18,8 @@ const prayers = [
     text: [
       'Lord, the day is done, and I give it back to you.',
       'What went well, I thank you for. What went wrong, I leave with you.',
-      'Quiet my thoughts and slow my heart.',
-      'Let me lie down in peace and sleep, because you alone keep me safe. Amen.',
+      '*Quiet* my thoughts and slow my heart.',
+      'Let me lie down in *peace* and sleep, because you alone keep me *safe*. Amen.',
     ],
   },
   {
@@ -20,8 +28,8 @@ const prayers = [
     text: [
       'Father, my mind will not stop turning over tomorrow.',
       'You tell me to be anxious for nothing and to bring you everything, so here it is: the worries I can name and the ones I cannot.',
-      'I cast this care on you, because you care for me.',
-      'Guard my heart and mind with your peace tonight, the peace I cannot explain. Amen.',
+      'I cast this care on you, because you *care for me*.',
+      'Guard my heart and mind with *your peace* tonight, the peace I cannot explain. Amen.',
     ],
   },
   {
@@ -29,19 +37,19 @@ const prayers = [
     title: 'A prayer for protection through the night',
     text: [
       'Lord, you neither slumber nor sleep.',
-      'Watch over this house and everyone in it.',
-      'Keep us under the shadow of your wings, from every danger and every fear.',
-      'Let us wake refreshed and ready to serve you. Amen.',
+      '*Watch over* this house and everyone in it.',
+      'Keep us under the shadow of *your wings*, from every danger and every fear.',
+      'Let us wake *refreshed* and ready to serve you. Amen.',
     ],
   },
   {
     id: 'thanks',
     title: 'A prayer of thanks at the end of the day',
     text: [
-      'Thank you, Lord, for the gifts of today, noticed and unnoticed:',
-      'for food and shelter, for the people I love, for strength to work and for this moment of rest.',
+      'Thank you, Lord, for the *gifts* of today, noticed and unnoticed:',
+      'for food and shelter, for the people I love, for strength to work and for this moment of *rest*.',
       'Forgive me where I fell short, and help me to begin again tomorrow.',
-      'Your mercies are new every morning. Amen.',
+      'Your *mercies* are new every morning. Amen.',
     ],
   },
   {
@@ -49,9 +57,9 @@ const prayers = [
     title: 'A prayer when you cannot sleep',
     text: [
       'Lord, it is late and I am still awake.',
-      'Instead of fighting it, I will remember you here, in the night watches.',
-      'Be near me in the dark. Rest my body even if my mind is slow to follow.',
-      'I trust you with the hours that are left. Amen.',
+      'Instead of fighting it, I will *remember* you here, in the night watches.',
+      '*Be near* me in the dark. Rest my body even if my mind is slow to follow.',
+      'I *trust* you with the hours that are left. Amen.',
     ],
   },
   {
@@ -59,8 +67,8 @@ const prayers = [
     title: 'A prayer for the people you love',
     text: [
       'Father, I bring before you the people on my heart tonight.',
-      'Those who are tired, give them rest. Those who are unwell, comfort and heal them. Those who are far from you, draw them near.',
-      'Keep them safe while they sleep, and hold them when I cannot. Amen.',
+      'Those who are tired, give them *rest*. Those who are unwell, comfort and *heal* them. Those who are far from you, draw them near.',
+      'Keep them safe while they sleep, and *hold them* when I cannot. Amen.',
     ],
   },
 ];
@@ -109,14 +117,51 @@ const faqs = [
     </ol>
   </nav>
 
-  {prayers.map((p, i) => (
-    <section id={p.id} class="scroll-mt-24">
-      <h2>{i + 1}. {p.title}</h2>
-      <div class="mt-5 border-l-2 border-gold pl-5 sm:pl-7 font-serif font-medium text-[22px] sm:text-[24px] leading-[1.5] text-parchment">
-        {p.text.map((line) => <p class="mt-2 first:mt-0">{line}</p>)}
-      </div>
-    </section>
-  ))}
+  <div class="prayers">
+    {prayers.map((p, i) => (
+      <>
+        <section id={p.id} class="prayer scripture-card scripture-card--full">
+          <h2 class="scripture-card__title">{i + 1}. {p.title}</h2>
+          <div class="scripture-ornament" aria-hidden="true">
+            <span class="scripture-ornament__line"></span>
+            <span class="scripture-ornament__dot"></span>
+            <span class="scripture-ornament__line"></span>
+          </div>
+          <div class="scripture-card__quote">
+            {p.text.map((line) => (
+              <p class="mt-2 first:mt-0">{line.split('*').map((part, index) =>
+                index % 2 ? <span class="gold-word">{part}</span> : part
+              )}</p>
+            ))}
+          </div>
+        </section>
+
+        {i === 0 && (
+          <aside class="invitation scripture-card" aria-labelledby="invitation-heading" data-app-cta>
+            <div class="scripture-card__ref">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M10 2a10 10 0 1 0 12 12A9 9 0 0 1 10 2Z" />
+                <path d="m17 1 1 3 3 1-3 1-1 3-1-3-3-1 3-1Z" />
+              </svg>
+              Bible Bedtimes app
+            </div>
+            <h3 id="invitation-heading" class="scripture-card__title">End the day in prayer</h3>
+            <p class="invitation-copy">Read tonight’s Scripture and teaching free. Premium adds a bedtime prayer and blessing.</p>
+            <div class="actions" data-store-choice>
+              {stores.map(({ store, label, href }) => (
+                <a class="btn-gold scripture-card__cta" href={href} data-store={store} data-ct={placement}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14" />
+                  </svg>
+                  <span>{label}</span>
+                </a>
+              ))}
+            </div>
+          </aside>
+        )}
+      </>
+    ))}
+  </div>
 
   <h2>A blessing to end with</h2>
   <p>This blessing from the book of Numbers is one of the oldest in Scripture. Say it over yourself, or over the people you love.</p>
@@ -132,3 +177,120 @@ const faqs = [
   <p>Looking for more Scripture to pray? Our <a class="inline" href="/bible-verses-for-sleep/">Bible verses for sleep</a> are grouped by the kind of night you are having.</p>
   <p>Choosing an app for bedtime? See how <a class="inline" href="/christian-sleep-app-comparison/">Christian sleep apps compare</a>, or find <a class="inline" href="/bible-bedtime-stories-for-kids/">Bible bedtime stories for kids</a> to share with your family.</p>
 </GuideLayout>
+
+<style>
+  /* Centre the cards in this page's wrap while keeping the prose column in place. */
+  @supports selector(:has(*)) {
+    :global(.wrap):has(.prayers) { container-type: inline-size; }
+    .prayers { width: 100cqi; }
+  }
+  .prayers {
+    position: relative;
+    isolation: isolate;
+    padding-bottom: 24px;
+    display: flow-root;
+    margin-top: 20px;
+    overflow-wrap: anywhere;
+    --gold: #E4C36F;
+    --cream: #F3E7D3;
+  }
+  .prayers::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: #071426;
+    box-shadow: 0 0 0 100vw #071426;
+    clip-path: inset(0 -100vw);
+  }
+  .prayers .scripture-card {
+    margin-top: 20px;
+    background: linear-gradient(#0E243D, #0A1B31);
+    color: var(--cream);
+  }
+  .prayers .scripture-card__title,
+  .prayers .scripture-card__quote { color: inherit; }
+  .prayer h2 { margin: 0; font-size: 1.6875rem; font-weight: 600; line-height: 1.2; }
+  .prayer .scripture-ornament { display: flex; }
+  .prayer .scripture-ornament span { background: var(--gold); }
+  .prayer .scripture-card__quote {
+    margin-top: 14px;
+    font-size: 1.375rem;
+    line-height: 1.4;
+  }
+  .gold-word, .invitation .scripture-card__ref { color: var(--gold); }
+
+  /* Keep solid lettering for forced colours, printing and older browsers. */
+  @media screen and (forced-colors: none) {
+    @supports (background-clip: text) {
+      .prayers .scripture-card__title,
+      .prayers .scripture-card__quote,
+      .invitation .invitation-copy {
+        background: linear-gradient(var(--cream), #E4D4BA);
+        background-clip: text;
+        color: transparent;
+      }
+    }
+  }
+
+  .invitation {
+    outline: 1px solid #E4C36F73;
+    outline-offset: -7px;
+    padding: 24px 22px;
+  }
+  .invitation .scripture-card__ref {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 0.75rem;
+  }
+  .invitation svg { width: 20px; height: 20px; flex: none; }
+  .invitation h3 { margin-top: 8px; font-size: 1.625rem; line-height: 1.2; }
+  .invitation .invitation-copy {
+    margin: 8px auto 0;
+    max-width: 420px;
+    font-size: 1rem;
+    line-height: 1.5;
+    text-wrap: balance;
+  }
+  .actions {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: 16px;
+  }
+  .actions a {
+    margin: 0;
+    min-width: min(156px, 100%);
+    max-width: 100%;
+    padding: 10px 16px;
+    font-size: 1rem;
+    box-shadow: 0 4px 12px #0004;
+    background: linear-gradient(#F0D88E, #D7A84A 55%, #B88935);
+  }
+  @media (forced-colors: active) {
+    .actions a { border: 1px solid LinkText; }
+  }
+  .actions a:hover { background: var(--gold); }
+  .actions svg { width: 17px; height: 17px; }
+
+  /* The mobile menu still offers both stores. Without detection show both here too. */
+  @media (max-width: 1023px) {
+    :global(html[data-platform="ios"]) .actions [data-store="play"],
+    :global(html[data-platform="android"]) .actions [data-store="apple"] { display: none; }
+  }
+  @media (min-width: 640px) {
+    .prayers .scripture-card { margin-top: 26px; }
+    .prayer h2 { font-size: 2.125rem; }
+    .prayer .scripture-card__quote {
+      margin-top: 18px;
+      font-size: 1.5625rem;
+      line-height: 1.45;
+    }
+    .invitation { padding: 28px 40px; }
+    .invitation h3 { margin-top: 10px; font-size: 2rem; }
+    .actions { margin-top: 20px; }
+  }
+</style>
