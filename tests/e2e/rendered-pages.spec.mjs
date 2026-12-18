@@ -4,11 +4,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import lighthouse from 'lighthouse';
 import { chromium } from 'playwright';
+import { playUrlFor } from './play-links.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const baselineDir = path.join(root, 'tests/baseline');
 const localOrigin = 'http://127.0.0.1:18765';
-const PLAY_URL = 'https://play.google.com/store/apps/details?id=uk.biblebedtime';
 const HEADER_APPLE_URL = 'https://apps.apple.com/app/apple-store/id6773492861?pt=128800181&ct=site_header&mt=8';
 
 const astroRoutes = [
@@ -142,7 +142,8 @@ test.describe('rendered pages', () => {
       snapshots.push({
         route,
         header: await page.locator('body > header').evaluate((element) =>
-          element.innerHTML.replace(/\s+aria-current="page"/g, '').replace(/\s+/g, ' ').trim()),
+          // Only the Play page family differs between pages; androidHref below checks it exactly.
+          element.innerHTML.replace(/\s+aria-current="page"/g, '').replace(/(utm_campaign(?:%3D|=))site_[a-z_]+/g, '$1FAMILY').replace(/\s+/g, ' ').trim()),
         footer: await page.locator('body > footer').evaluate((element) => element.innerHTML.replace(/\s+/g, ' ').trim()),
         logo: await page.locator('body > header img').first().getAttribute('src'),
         name: await page.locator('body > header .brand-name').textContent(),
@@ -167,7 +168,8 @@ test.describe('rendered pages', () => {
       ]);
       expect(snapshot.fallbackHref, snapshot.route).toBe('/download/');
       expect(snapshot.iosHref, snapshot.route).toBe(HEADER_APPLE_URL);
-      expect(snapshot.androidHref, snapshot.route).toBe(PLAY_URL);
+      // The header pill credits the page it sits on (a guide's header, that guide).
+      expect(snapshot.androidHref, snapshot.route).toBe(playUrlFor(snapshot.route, 'site_header'));
     }
   });
 

@@ -1,12 +1,13 @@
 ---
 import GuideLayout from '../layouts/GuideLayout.astro';
-import { GOOGLE_PLAY_URL, appStoreLink } from '../lib/appstore';
+import { appStoreLink, pageFamily, playLinkForApple } from '../lib/appstore';
 import { NAME_NOTE, PRICE_TEXT, TRIAL_TEXT } from '../lib/site';
 import { stories, isLong } from '../lib/stories';
 
 const total = stories.length;
 const hourLong = stories.filter(isLong).length;
 const ourLink = appStoreLink('site_compare');
+const ourPlayLink = playLinkForApple(ourLink, pageFamily(Astro.url.pathname));
 
 // Everything said about the other apps comes from each app's own US App Store
 // listing (description, price and age rating), checked in November 2026.
@@ -146,7 +147,7 @@ const faqs = [
               <span class="block font-serif font-semibold text-[21px] leading-[1.15] text-cream">{app.name}</span>
               <span class="mt-1.5 block text-cream/70">{app.developer}</span>
               <a class="inline tap mt-1" href={app.href} rel={app === ours ? undefined : 'nofollow noopener'}>{app.name} on the App Store</a>
-              {app === ours && <a class="inline tap" href={GOOGLE_PLAY_URL}>Bible Bedtimes on Google Play</a>}
+              {app === ours && <a class="inline tap" href={ourPlayLink} data-ct="site_compare">Bible Bedtimes on Google Play</a>}
             </th>
             <td class="px-[18px] py-[18px]">{app.what}</td>
             <td class="px-[18px] py-[18px]">{app.sleep}</td>
@@ -171,7 +172,7 @@ const faqs = [
       </dl>
       <div class="mt-2 flex flex-wrap gap-x-5">
         <a class="inline tap small" href={app.href} rel={app === ours ? undefined : 'nofollow noopener'}>{app.name} on the App Store</a>
-        {app === ours && <a class="inline tap small" href={GOOGLE_PLAY_URL}>Bible Bedtimes on Google Play</a>}
+        {app === ours && <a class="inline tap small" href={ourPlayLink} data-ct="site_compare">Bible Bedtimes on Google Play</a>}
       </div>
     </section>
   ))}

@@ -1,11 +1,13 @@
 ---
 // Dual-store download pair showing both the App Store and Google Play on every
 // device without hiding either store by user agent.
-import { GOOGLE_PLAY_URL } from '../lib/appstore';
+import { pageFamily, playLinkForApple } from '../lib/appstore';
 
 interface Props {
   /** Tracked App Store campaign link (includes pt, ct, mt and any ppid). */
   appUrl: string;
+  /** Tagged Google Play link. Defaults to this page's family with the Apple ct as placement. */
+  playUrl?: string;
   /** 'pill' renders a 2-column compact pair on phones; 'row' stacks full rows with chevrons. */
   variant?: 'pill' | 'row';
   /** Expand to classic single-line side-by-side pills from 640px up. */
@@ -19,6 +21,7 @@ interface Props {
 
 const {
   appUrl,
+  playUrl = playLinkForApple(appUrl, pageFamily(Astro.url.pathname)),
   variant = 'pill',
   desktopRow = true,
   centered = false,
@@ -59,9 +62,10 @@ const isRow = variant === 'row';
       </a>
       <a
         id={idPrefix ? `${idPrefix}-play` : undefined}
-        href={GOOGLE_PLAY_URL}
+        href={playUrl}
         class="store-btn store-btn--row btn-play"
         data-store="play"
+        data-ct={ct}
         aria-label="Get Bible Bedtimes on Google Play for Android"
       >
         <span class="store-btn__text">
@@ -88,9 +92,10 @@ const isRow = variant === 'row';
       </a>
       <a
         id={idPrefix ? `${idPrefix}-play` : undefined}
-        href={GOOGLE_PLAY_URL}
+        href={playUrl}
         class="store-btn btn-play"
         data-store="play"
+        data-ct={ct}
         aria-label="Get Bible Bedtimes on Google Play"
       >
         <span class="store-btn__name"><span class="store-btn__short">Google Play</span><span class="store-btn__full">Get it on Google Play</span></span>

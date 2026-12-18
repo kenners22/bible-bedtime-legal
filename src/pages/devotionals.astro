@@ -4,12 +4,13 @@ import '../styles/devotional.css';
 import Header from '../components/Header.astro';
 import StorePair from '../components/StorePair.astro';
 import Footer from '../components/Footer.astro';
-import { GOOGLE_PLAY_URL, appStoreLink } from '../lib/appstore';
+import { appStoreLink, pageFamily, playLinkForApple } from '../lib/appstore';
 import { TRIAL_NOTE } from '../lib/site';
 
 const title = 'Devotionals | Bible Bedtimes';
 const description = 'Read a complete Scripture passage and Daily Teaching free in Bible Bedtimes. Premium adds access to the teaching archive, prayers and closing blessings.';
 const appleUrl = appStoreLink('site_devotionals');
+const playUrl = playLinkForApple(appleUrl, pageFamily(Astro.url.pathname));
 
 const parts = [
   {
@@ -69,7 +70,7 @@ const parts = [
 
         <p class="mob-store-route is-centered mt-3 gap-x-5">
           <a href="/daily-scriptures/">Read sample Scripture →</a>
-          <a href="/download/" data-open-store-picker data-picker-apple={appleUrl} data-picker-ct="site_devotionals" class="!font-medium">Both stores</a>
+          <a href="/download/" data-open-store-picker data-picker-apple={appleUrl} data-picker-play={playUrl} data-picker-ct="site_devotionals" class="!font-medium">Both stores</a>
         </p>
 
         <div class="mt-[26px] text-center">
@@ -102,7 +103,7 @@ const parts = [
           <p class="eyebrow !text-[11px]">Get the app</p>
           <p class="mob-store-route is-centered mt-1 gap-x-5">
             <a href={appleUrl} data-store="apple" data-ct="site_devotionals">App Store</a>
-            <a href={GOOGLE_PLAY_URL} data-store="play">Google Play</a>
+            <a href={playUrl} data-store="play" data-ct="site_devotionals">Google Play</a>
           </p>
           <p class="trial-note" data-trial-note>{TRIAL_NOTE}</p>
         </div>

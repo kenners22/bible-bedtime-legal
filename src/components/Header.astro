@@ -1,5 +1,5 @@
 ---
-import { GOOGLE_PLAY_URL, appStoreLink } from '../lib/appstore';
+import { appStoreLink, pageFamily, playStoreLink } from '../lib/appstore';
 import { TRIAL_NOTE } from '../lib/site';
 import StorePair from './StorePair.astro';
 
@@ -11,6 +11,8 @@ const { locale = 'en' } = Astro.props;
 const isSpanish = locale === 'es';
 const currentPath = Astro.url.pathname.replace(/\/?$/, '/');
 const headerAppleUrl = appStoreLink('site_header');
+// The header on a guide credits that guide's family on Google Play.
+const headerPlayUrl = playStoreLink('site_header', pageFamily(Astro.url.pathname));
 
 const navLinks = isSpanish
   ? [
@@ -87,9 +89,10 @@ const name = isSpanish ? 'Bible Bedtime' : 'Bible Bedtimes';
           <span>App Store</span>
         </a>
         <a
-          href={GOOGLE_PLAY_URL}
+          href={headerPlayUrl}
           class="head-btn head-btn--android btn-gold shrink-0"
           data-banner-store="play"
+          data-ct="site_header"
           aria-label="Get Bible Bedtimes on Google Play"
         >
           <svg class="head-btn__dl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14" /></svg>
@@ -132,7 +135,7 @@ const name = isSpanish ? 'Bible Bedtime' : 'Bible Bedtimes';
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
         </button>
       </div>
-      <StorePair appUrl={headerAppleUrl} variant="row" desktopRow={false} idPrefix="hdr" />
+      <StorePair appUrl={headerAppleUrl} playUrl={headerPlayUrl} variant="row" desktopRow={false} idPrefix="hdr" />
       <p class="store-popover__terms" data-trial-note>{TRIAL_NOTE}</p>
       <div class="store-popover__foot">
         <a href="/download/" class="quiet-link">All download details &amp; QR code <span aria-hidden="true">→</span></a>
@@ -159,7 +162,7 @@ const name = isSpanish ? 'Bible Bedtime' : 'Bible Bedtimes';
       {!isSpanish && (
         <div class="site-menu__stores">
           <p class="eyebrow">Get the app · Both stores</p>
-          <StorePair appUrl={headerAppleUrl} desktopRow={false} idPrefix="menu" />
+          <StorePair appUrl={headerAppleUrl} playUrl={headerPlayUrl} desktopRow={false} idPrefix="menu" />
         </div>
       )}
     </nav>
@@ -189,24 +192,39 @@ const name = isSpanish ? 'Bible Bedtime' : 'Bible Bedtimes';
     const primaryToggle = header.querySelector('[data-store-picker-toggle]');
     const popover = header.querySelector('#store-picker');
     const popoverClose = popover ? popover.querySelector('[data-store-picker-close]') : null;
-    const popoverApple = popover ? popover.querySelector('#hdr-apple') : null;
-    const defaultAppleHref = popoverApple ? popoverApple.getAttribute('href') : null;
-    const defaultAppleCt = popoverApple ? popoverApple.getAttribute('data-ct') : null;
-    const APPLE_PREFIX = 'https://apps.apple.com/app/apple-store/id6773492861?';
+    const PICKER_STORES = [
+      { id: '#hdr-apple', attr: 'data-picker-apple', qr: 'qrAppleHref', prefix: 'https://apps.apple.com/app/apple-store/id6773492861?' },
+      // The Play prefix comes from the built link (listing + '&referrer='), so
+      // only English pages, which have the picker, carry it.
+      { id: '#hdr-play', attr: 'data-picker-play', qr: 'qrPlayHref', prefix: '' },
+    ].flatMap((store) => {
+      const link = popover ? popover.querySelector(store.id) : null;
+      const defaultHref = link ? link.getAttribute('href') : null;
+      if (!link || !defaultHref) return [];
+      const marker = defaultHref.indexOf('&referrer=');
+      const prefix = store.prefix || (marker > 0 ? defaultHref.slice(0, marker + '&referrer='.length) : '');
+      if (!prefix) return [];
+      return [{ ...store, prefix, link, defaultHref, defaultCt: link.getAttribute('data-ct') }];
+    });
     let lastOpener = null;
 
-    const applyPickerApple = (trigger) => {
-      if (!popoverApple || !defaultAppleHref) return;
-      const customHref = trigger ? trigger.getAttribute('data-picker-apple') : null;
+    // Point the picker's two choices at the opener's placement, or back at
+    // the header's own links (or a /download/ QR scan's) when it closes.
+    const applyPickerStores = (trigger) => {
       const customCt = trigger ? trigger.getAttribute('data-picker-ct') : null;
-      if (customHref && customHref.startsWith(APPLE_PREFIX)) {
-        popoverApple.setAttribute('href', customHref);
-        if (customCt) popoverApple.setAttribute('data-ct', customCt);
-      } else {
-        const qrHref = document.documentElement.dataset.qrAppleHref;
-        const qrCt = document.documentElement.dataset.qrAppleCt;
-        popoverApple.setAttribute('href', qrHref || defaultAppleHref);
-        if (qrCt || defaultAppleCt) popoverApple.setAttribute('data-ct', qrCt || defaultAppleCt);
+      const qrCt = document.documentElement.dataset.qrCt;
+      for (const store of PICKER_STORES) {
+        const customHref = trigger ? trigger.getAttribute(store.attr) : null;
+        if (customHref && customHref.startsWith(store.prefix)) {
+          store.link.setAttribute('href', customHref);
+          if (customCt) store.link.setAttribute('data-ct', customCt);
+        } else {
+          const qrHref = document.documentElement.dataset[store.qr];
+          const useQr = Boolean(qrHref && qrHref.startsWith(store.prefix));
+          store.link.setAttribute('href', useQr && qrHref ? qrHref : store.defaultHref);
+          const ct = useQr && qrCt ? qrCt : store.defaultCt;
+          if (ct) store.link.setAttribute('data-ct', ct);
+        }
       }
     };
 
@@ -227,7 +245,7 @@ const name = isSpanish ? 'Bible Bedtime' : 'Bible Bedtimes';
         const first = popover.querySelector('a');
         if (first) first.focus({ preventScroll: true });
       } else {
-        applyPickerApple(null);
+        applyPickerStores(null);
         if (returnFocus) {
           const target = lastOpener || primaryToggle;
           if (target && target.isConnected && target.getBoundingClientRect().width > 0) target.focus();
@@ -262,7 +280,7 @@ const name = isSpanish ? 'Bible Bedtime' : 'Bible Bedtimes';
         const switchingOpener = !popover.hidden && lastOpener !== trigger;
         lastOpener = trigger;
         if (popover.hidden || switchingOpener) {
-          applyPickerApple(trigger);
+          applyPickerStores(trigger);
           setPicker(true, true);
         } else {
           setPicker(false, true);

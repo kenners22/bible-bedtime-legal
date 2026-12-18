@@ -7,7 +7,8 @@ import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const dist = path.join(root, 'dist');
-const PLAY_URL = 'https://play.google.com/store/apps/details?id=uk.biblebedtime';
+import { PLAY_LISTING, familyFor, parsePlay, playUrl, playUrlFor } from './play-links.mjs';
+const PLAY_URL = playUrl('site_home', 'site_header');
 const CHOOSER_URL = 'https://biblebedtime.uk/download/';
 const HEADER_APPLE_URL = 'https://apps.apple.com/app/apple-store/id6773492861?pt=128800181&ct=site_header&mt=8';
 const TRIAL_NOTE = 'Three stories stay free. Premium has a 14\u2011day free trial for eligible new subscribers, then £4.99 a month or £34.99 a year unless you cancel.';
@@ -169,13 +170,17 @@ test.describe('header', () => {
         const pickerApple = new URL(await picker.locator('#hdr-apple').getAttribute('href'));
         expect(pickerApple.searchParams.get('ct'), route).toBe(expectedCt);
         await expect(picker.locator('#hdr-apple')).toHaveAttribute('data-ct', expectedCt);
-        await expect(picker.locator('#hdr-play')).toHaveAttribute('href', PLAY_URL);
+        // Google Play follows the same placement, credited to this page's family.
+        await expect(picker.locator('#hdr-play')).toHaveAttribute('href', playUrlFor(route, expectedCt));
+        await expect(picker.locator('#hdr-play')).toHaveAttribute('data-ct', expectedCt);
         // Sticky iPhone banner stays site_header.
         await expect(page.locator('header a.head-btn--ios')).toHaveAttribute('href', HEADER_APPLE_URL);
         await picker.locator('[data-store-picker-close]').click();
         await expect(picker).toBeHidden();
-        // Reset back to site_header when closed.
+        // Reset back to site_header when closed, for both stores.
         await expect(picker.locator('#hdr-apple')).toHaveAttribute('href', HEADER_APPLE_URL);
+        await expect(picker.locator('#hdr-play')).toHaveAttribute('href', playUrlFor(route, 'site_header'));
+        await expect(picker.locator('#hdr-play')).toHaveAttribute('data-ct', 'site_header');
       }
       await ctx.close();
     }
@@ -186,9 +191,12 @@ test.describe('header', () => {
       await gotoLocal(page, '/');
       await page.locator('[data-open-store-picker]').first().click();
       expect(new URL(await page.locator('#hdr-apple').getAttribute('href')).searchParams.get('ct')).toBe('site_home_hero');
+      await expect(page.locator('#hdr-play')).toHaveAttribute('href', playUrl('site_home', 'site_home_hero'));
+      // Switching straight to the header opener resets both choices to site_header.
       await page.locator('[data-store-picker-toggle]').click();
       await expect(page.locator('#store-picker')).toBeVisible();
       await expect(page.locator('#hdr-apple')).toHaveAttribute('href', HEADER_APPLE_URL);
+      await expect(page.locator('#hdr-play')).toHaveAttribute('href', PLAY_URL);
       await page.keyboard.press('Escape');
       await expect(page.locator('#store-picker')).toBeHidden();
       await ctx.close();
@@ -226,7 +234,11 @@ test.describe('download buttons', () => {
         const isGold = /class="[^"]*\bbtn-gold\b/.test(attrs);
         const isPlayBtn = /class="[^"]*\bbtn-play\b/.test(attrs);
         const toApple = href.startsWith('https://apps.apple.com/app/apple-store/id6773492861');
-        const toPlay = href === PLAY_URL;
+        const parsedPlay = parsePlay(href);
+        // Every Google Play button is tagged, and credited to the page it is on.
+        const toPlay = parsedPlay !== null && parsedPlay.family === familyFor(`/${rel}`);
+        expect(href, `${rel} untagged Google Play link`).not.toBe(PLAY_LISTING);
+        if (href.startsWith('https://play.google.com/store/apps/')) expect(toPlay, `${rel} ${href}`).toBe(true);
         const words = textOf(m[2]).trim();
 
         if (isPlayBtn) {
@@ -389,7 +401,9 @@ test.describe('download page', () => {
     await gotoLocal(page, '/download/');
     await expect(page.locator('#dl-top-apple')).toBeVisible();
     await expect(page.locator('#dl-top-play')).toBeVisible();
-    await expect(page.locator('#dl-top-play')).toHaveAttribute('href', PLAY_URL);
+    await expect(page.locator('#dl-top-play')).toHaveAttribute('href', playUrl('site_download', 'site_download_top'));
+    await expect(page.locator('#dl-bot-play')).toHaveAttribute('href', playUrl('site_download', 'site_download_bottom'));
+    await expect(page.locator('#hdr-play')).toHaveAttribute('href', playUrl('site_download', 'site_header'));
     // Ordinary /download/ keeps original per-placement tags.
     expect(new URL(await page.locator('header a.head-btn--ios').getAttribute('href')).searchParams.get('ct')).toBe('site_header');
     expect(new URL(await page.locator('#hdr-apple').getAttribute('href')).searchParams.get('ct')).toBe('site_header');
@@ -402,11 +416,11 @@ test.describe('download page', () => {
     await expect.poll(() => code.locator('img').evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
 
     // Allowlisted ?ct= QR token updates ALL Apple choices on /download/ (banner, picker, menu, top, bottom).
-    for (const [ct, ppid] of [
-      ['site_home_hero_qr', null],
-      ['site_download_qr', null],
-      ['site_compare_qr', '1d9bac35-aca3-441c-9731-674d291d9b08'],
-      ['site_guide_prayers_qr', '1d9bac35-aca3-441c-9731-674d291d9b08'],
+    for (const [ct, ppid, family] of [
+      ['site_home_hero_qr', null, 'site_home'],
+      ['site_download_qr', null, 'site_download'],
+      ['site_compare_qr', '1d9bac35-aca3-441c-9731-674d291d9b08', 'site_compare'],
+      ['site_guide_prayers_qr', '1d9bac35-aca3-441c-9731-674d291d9b08', 'site_guide_prayers'],
     ]) {
       await gotoLocal(page, `/download/?ct=${ct}`);
       const appleHrefs = await page.locator('a[data-store="apple"], a[data-banner-store="apple"]').evaluateAll((els) => els.map((a) => a.getAttribute('href')));
@@ -421,13 +435,20 @@ test.describe('download page', () => {
       // Opening and closing the header picker preserves the QR scan token.
       await page.locator('[data-store-picker-toggle]').click();
       expect(new URL(await page.locator('#hdr-apple').getAttribute('href')).searchParams.get('ct')).toBe(ct);
+      await expect(page.locator('#hdr-play')).toHaveAttribute('href', playUrl(family, ct));
       await page.keyboard.press('Escape');
       expect(new URL(await page.locator('#hdr-apple').getAttribute('href')).searchParams.get('ct')).toBe(ct);
-      await expect(page.locator('#dl-top-play')).toHaveAttribute('href', PLAY_URL);
+      // Google Play choices keep the QR's origin page family and token too.
+      const playHrefs = await page.locator('a[data-store="play"], a[data-banner-store="play"]').evaluateAll((els) => els.map((a) => a.getAttribute('href')));
+      expect(playHrefs.length, ct).toBeGreaterThanOrEqual(6);
+      for (const raw of playHrefs) expect(raw, ct).toBe(playUrl(family, ct));
+      await expect(page.locator('#hdr-play')).toHaveAttribute('href', playUrl(family, ct));
+      await expect(page.locator('#hdr-play')).toHaveAttribute('data-ct', ct);
     }
 
     await gotoLocal(page, '/download/?ct=evil_token');
     expect(new URL(await page.locator('#dl-top-apple').getAttribute('href')).searchParams.get('ct')).toBe('site_download_top');
+    await expect(page.locator('#dl-top-play')).toHaveAttribute('href', playUrl('site_download', 'site_download_top'));
     expect(new URL(await page.locator('header a.head-btn--ios').getAttribute('href')).searchParams.get('ct')).toBe('site_header');
 
     await page.setViewportSize({ width: 375, height: 812 });

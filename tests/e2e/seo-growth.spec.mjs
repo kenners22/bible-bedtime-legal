@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
+import { playUrl } from './play-links.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const dist = path.join(root, 'dist');
@@ -76,7 +77,10 @@ test.describe('story pages', () => {
       const ppids = [...new Set(storyLinks.map((u) => u.searchParams.get('ppid')))];
       expect(ppids, `${rel} ppid mismatch between button and post-sample bar`).toHaveLength(1);
       expect(html, rel).toContain('data-store="apple"');
-      expect(html, rel).toContain('href="https://play.google.com/store/apps/details?id=uk.biblebedtime"');
+      // Google Play buttons carry the same placement tokens, grouped under site_stories.
+      const plain = html.replaceAll('&amp;', '&');
+      for (const ct of storyCts) expect(plain, `${rel} Play ${ct}`).toContain(`href="${playUrl('site_stories', ct)}"`);
+      expect(plain, rel).toContain(`href="${playUrl('site_stories', 'site_header')}"`);
 
       // Structured data: the audio story and its breadcrumb.
       const data = jsonLd(html);

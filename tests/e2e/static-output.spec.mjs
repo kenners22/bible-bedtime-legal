@@ -317,6 +317,7 @@ test.describe('static output contract', () => {
     expect(legacy).toContain('Open TikTok');
     expect(spanishPrivacy).toContain('Empieza gratis');
     expect(spanishPrivacy).not.toContain(playListing);
+    expect(spanishPrivacy).not.toContain('utm_');
   });
 
   test('every English App Store link is a tracked campaign link with a placement token', () => {
@@ -373,7 +374,8 @@ test.describe('static output contract', () => {
       const playHrefs = [...html.matchAll(/href="(https:\/\/play\.google\.com\/[^"]+)"/g)].map((m) => m[1].replaceAll('&amp;', '&'));
       const downloadHrefs = playHrefs.filter((href) => !href.includes('/store/account/subscriptions'));
       expect(downloadHrefs.length, `${filePath} missing Google Play link`).toBeGreaterThan(0);
-      for (const href of downloadHrefs) expect(href, filePath).toBe(playListing);
+      // Visible buttons carry campaign tags; the bare listing stays only in structured data.
+      for (const href of downloadHrefs) expect(href.startsWith(`${playListing}&referrer=utm_source%3Dbiblebedtime.uk%26utm_medium%3Dreferral%26`), `${filePath} ${href}`).toBe(true);
       expect(html, `${filePath} stale coming soon text`).not.toMatch(/coming soon/i);
     }
   });

@@ -6,6 +6,7 @@ import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
+import { playUrlFor } from './play-links.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const dist = path.join(root, 'dist');
@@ -14,7 +15,6 @@ const SAMPLE = 'http://127.0.0.1:18766';
 const TRIAL_TERMS =
   'a 14\u2011day free trial for eligible new subscribers, then £4.99 a month or £34.99 a year unless you cancel.';
 const TRIAL_NOTE = `Three stories stay free. Premium has ${TRIAL_TERMS}`;
-const PLAY_URL = 'https://play.google.com/store/apps/details?id=uk.biblebedtime';
 const CHOOSER_URL = 'https://biblebedtime.uk/download/';
 
 const IPHONE_UA =
@@ -199,7 +199,7 @@ test.describe('all five landing pages: first screen on iPhone, Android and deskt
         const trialNote = page.locator(`${item.trialScope} [data-trial-note]`);
         await expect(storeBtn).toBeVisible();
         await expect(playBtn).toBeVisible();
-        await expect(playBtn).toHaveAttribute('href', PLAY_URL);
+        await expect(playBtn).toHaveAttribute('href', playUrlFor(item.route, item.topCt));
         await expect(trialNote).toBeVisible();
         await expect(trialNote).toHaveText(TRIAL_NOTE);
 
@@ -220,7 +220,7 @@ test.describe('all five landing pages: first screen on iPhone, Android and deskt
         expect(panelHref.searchParams.get('ct')).toBe(item.ct);
         expect(panelHref.searchParams.get('ct')).not.toBe(item.topCt);
         expect(panelHref.searchParams.get('ppid')).toBe(item.ppid);
-        await expect(page.locator('aside.app-panel a[data-store="play"]')).toHaveAttribute('href', PLAY_URL);
+        await expect(page.locator('aside.app-panel a[data-store="play"]')).toHaveAttribute('href', playUrlFor(item.route, item.ct));
       } else {
         // Home avoids duplicate stacked hero store buttons on phones; chooser link sits inside the fold.
         await expect(page.locator(`${item.storeScope} a[data-store="apple"]`)).toBeHidden();
@@ -254,7 +254,7 @@ test.describe('all five landing pages: first screen on iPhone, Android and deskt
       await expect(player).toBeVisible();
       await expect(headerPlay).toBeVisible();
       await expect(headerPlay).toHaveText('Google Play');
-      await expect(headerPlay).toHaveAttribute('href', PLAY_URL);
+      await expect(headerPlay).toHaveAttribute('href', playUrlFor(item.route, 'site_header'));
       await expect(page.locator('body')).not.toContainText(/coming soon/i);
 
       const playerBox = await player.boundingBox();
@@ -266,7 +266,7 @@ test.describe('all five landing pages: first screen on iPhone, Android and deskt
         const trialNote = page.locator(`${item.trialScope} [data-trial-note]`);
         await expect(iosBtn).toBeVisible();
         await expect(playBtn).toBeVisible();
-        await expect(playBtn).toHaveAttribute('href', PLAY_URL);
+        await expect(playBtn).toHaveAttribute('href', playUrlFor(item.route, item.topCt));
         await expect(trialNote).toBeVisible();
         expect((await playBtn.boundingBox()).y + (await playBtn.boundingBox()).height, `${item.route} Android Play btn <= ${ANDROID_FOLD}`).toBeLessThanOrEqual(ANDROID_FOLD);
         expect((await trialNote.boundingBox()).y + (await trialNote.boundingBox()).height, `${item.route} Android trial <= ${ANDROID_FOLD}`).toBeLessThanOrEqual(ANDROID_FOLD);
@@ -309,7 +309,7 @@ test.describe('all five landing pages: first screen on iPhone, Android and deskt
       await expect(player).toBeVisible();
       await expect(appleBtn).toBeVisible();
       await expect(playBtn).toBeVisible();
-      await expect(playBtn).toHaveAttribute('href', PLAY_URL);
+      await expect(playBtn).toHaveAttribute('href', playUrlFor(item.route, item.topCt));
       await expect(trialNote).toBeVisible();
       await expect(qr).toBeVisible();
 
@@ -392,7 +392,7 @@ test.describe('finished end-of-sample card on guides and home', () => {
       const playLink = endedCard.locator('a[data-store="play"]');
       await expect(barLink).toBeVisible();
       await expect(playLink).toBeVisible();
-      await expect(playLink).toHaveAttribute('href', PLAY_URL);
+      await expect(playLink).toHaveAttribute('href', playUrlFor(item.route, `${item.ct}_end`));
       const href = new URL(await barLink.getAttribute('href'));
       expect(href.searchParams.get('pt')).toBe('128800181');
       expect(href.searchParams.get('ct')).toBe(`${item.ct}_end`);
@@ -440,7 +440,7 @@ test.describe('finished end-of-sample card on guides and home', () => {
     const endQr = endedCard.locator('[data-qr]');
     await expect(endQr).toBeVisible();
     expect(await endQr.getAttribute('data-qr-link')).toBe(`${CHOOSER_URL}?ct=site_guide_prayers_t_qr`);
-    await expect(endedCard.locator('a[data-store="play"]')).toHaveAttribute('href', PLAY_URL);
+    await expect(endedCard.locator('a[data-store="play"]')).toHaveAttribute('href', playUrlFor('/bedtime-prayers-for-adults/', 'site_guide_prayers_end'));
 
     const dismissBtn = endedCard.locator('[data-sample-dismiss]');
     const dismissBox = await dismissBtn.boundingBox();
