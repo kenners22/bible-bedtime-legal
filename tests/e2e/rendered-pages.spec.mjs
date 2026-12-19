@@ -4,12 +4,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import lighthouse from 'lighthouse';
 import { chromium } from 'playwright';
-import { playUrlFor } from './play-links.mjs';
+import { headerAppleUrlFor, playUrlFor } from './play-links.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const baselineDir = path.join(root, 'tests/baseline');
 const localOrigin = 'http://127.0.0.1:18765';
-const HEADER_APPLE_URL = 'https://apps.apple.com/app/apple-store/id6773492861?pt=128800181&ct=site_header&mt=8';
 
 const astroRoutes = [
   '/',
@@ -143,7 +142,7 @@ test.describe('rendered pages', () => {
         route,
         header: await page.locator('body > header').evaluate((element) =>
           // Only the Play page family differs between pages; androidHref below checks it exactly.
-          element.innerHTML.replace(/\s+aria-current="page"/g, '').replace(/(utm_campaign(?:%3D|=))site_[a-z_]+/g, '$1FAMILY').replace(/\s+/g, ' ').trim()),
+          element.innerHTML.replace(/\s+aria-current="page"/g, '').replace(/(utm_campaign(?:%3D|=))site_[a-z_]+/g, '$1FAMILY').replace(/(ct=|data-apple-ct=")site_[a-z_]+/g, '$1FAMILY').replace(/&amp;ppid=[0-9a-f-]+/g, '').replace(/\s+/g, ' ').trim()),
         footer: await page.locator('body > footer').evaluate((element) => element.innerHTML.replace(/\s+/g, ' ').trim()),
         logo: await page.locator('body > header img').first().getAttribute('src'),
         name: await page.locator('body > header .brand-name').textContent(),
@@ -167,7 +166,9 @@ test.describe('rendered pages', () => {
         '/about/',
       ]);
       expect(snapshot.fallbackHref, snapshot.route).toBe('/download/');
-      expect(snapshot.iosHref, snapshot.route).toBe(HEADER_APPLE_URL);
+      // Story pages open their story's custom product page (checked in apple-families.spec.mjs); compare the rest.
+      const storyPage = /^\/stories\/[^/]+\/$/.test(snapshot.route);
+      expect(storyPage ? snapshot.iosHref.replace(/&ppid=[0-9a-f-]+/, '') : snapshot.iosHref, snapshot.route).toBe(headerAppleUrlFor(snapshot.route));
       // The header pill credits the page it sits on (a guide's header, that guide).
       expect(snapshot.androidHref, snapshot.route).toBe(playUrlFor(snapshot.route, 'site_header'));
     }

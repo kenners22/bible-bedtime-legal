@@ -60,11 +60,14 @@ test.describe('story pages', () => {
       expect(links, rel).not.toContain(`/stories/${story.id}/`);
       for (const href of links) expect(fs.existsSync(path.join(dist, href, 'index.html')), href).toBe(true);
 
-      // Per-story App Store campaign tokens: main button + post-sample _end bar, sharing any ppid.
-      const storyLinks = [...html.matchAll(/href="(https:\/\/apps\.apple\.com\/[^"]+)"/g)]
-        .map((m) => new URL(m[1].replaceAll('&amp;', '&')))
-        .filter((u) => u.searchParams.get('ct') !== 'site_header');
-      const storyCts = [...new Set(storyLinks.map((u) => u.searchParams.get('ct')))];
+      // Per-story placement tokens: main button + post-sample _end bar, sharing any ppid. On Apple every link
+      // (header included) carries the site_stories family; the placement is the button's data-ct (Play's utm_content).
+      const appleTags = [...html.matchAll(/<a\b[^>]*href="https:\/\/apps\.apple\.com\/[^"]+"[^>]*>/g)].map((m) => m[0]);
+      const tagUrl = (tag) => new URL(tag.match(/href="([^"]+)"/)[1].replaceAll('&amp;', '&'));
+      for (const tag of appleTags) expect(tagUrl(tag).searchParams.get('ct'), rel).toBe('site_stories');
+      const bodyTags = appleTags.filter((tag) => !tag.includes('data-ct="site_header"'));
+      const storyLinks = bodyTags.map(tagUrl);
+      const storyCts = [...new Set(bodyTags.map((tag) => tag.match(/data-ct="([a-z0-9_]+)"/)[1]))];
       expect(storyCts, rel).toHaveLength(2);
       const [baseCt, endCt] = storyCts;
       expect(baseCt, rel).toMatch(/^site_st_[a-z0-9_]+$/);
@@ -231,6 +234,11 @@ test.describe('name, comparison and family pages', () => {
       .map((m) => new URL(m[1].replaceAll('&amp;', '&')))
       .filter((u) => u.searchParams.get('ct') === ct)
       .map((u) => u.searchParams.get('ppid'));
+  // Body App Store buttons by placement (data-ct), for pages whose Apple ct is now the page family.
+  const ppidByPlacement = (html, placement) =>
+    [...html.matchAll(/<a\b[^>]*href="(https:\/\/apps\.apple\.com\/[^"]+)"[^>]*>/g)]
+      .filter((m) => m[0].includes(`data-ct="${placement}"`))
+      .map((m) => new URL(m[1].replaceAll('&amp;', '&')).searchParams.get('ppid'));
 
   test('the home page names a Christian sleep app, the prices and the different app with a similar name', () => {
     const html = read('index.html');
@@ -253,8 +261,8 @@ test.describe('name, comparison and family pages', () => {
     for (const id of ['726031617', '1405323394', '1490587079', '571800810', '1672878800']) {
       expect(html, id).toMatch(new RegExp(`href="https://apps\\.apple\\.com/us/app/[a-z0-9-]+/id${id}" rel="nofollow noopener"`));
     }
-    const pages = ppid(html, 'site_compare');
-    expect(pages.length).toBeGreaterThan(0);
+    const pages = [...ppid(html, 'site_sleep_stories'), ...ppidByPlacement(html, 'site_compare')];
+    expect(pages.length).toBeGreaterThan(1);
     for (const p of pages) expect(p).toBe('1d9bac35-aca3-441c-9731-674d291d9b08');
   });
 

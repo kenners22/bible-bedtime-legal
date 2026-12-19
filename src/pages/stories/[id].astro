@@ -85,7 +85,7 @@ const jsonLd = [
   <Fragment slot="head">
     {jsonLd.map((data) => <script type="application/ld+json" set:html={JSON.stringify(data)} />)}
   </Fragment>
-  <Header />
+  <Header productPage={page} />
   <main>
     <section class="band">
       <img src={storyArt(story.id, 'blur')} alt="" width="64" height="36" class="band-art band-art-blur" />

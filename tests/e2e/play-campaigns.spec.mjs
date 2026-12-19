@@ -4,7 +4,7 @@
 import { expect, test } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
-import { PLAY_LISTING, familyFor, parsePlay, playUrl } from './play-links.mjs';
+import { APPLE_FAMILY_BY_PLAY, PLAY_LISTING, familyFor, parsePlay, playUrl } from './play-links.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const dist = path.join(root, 'dist');
@@ -60,13 +60,17 @@ test.describe('Google Play campaign links (static)', () => {
     ]);
   });
 
-  test('each Play button carries the same placement token as its paired App Store ct', () => {
+  test('each Play button carries the same placement token as its paired App Store button', () => {
     for (const { rel, html } of pages) {
       for (const m of html.matchAll(/<div[^>]*data-store-choice[^>]*>([\s\S]*?)<\/div>/g)) {
-        const apple = m[1].match(/href="(https:\/\/apps\.apple\.com\/[^"]+)"/)?.[1];
+        const appleTag = m[1].match(/<a\b[^>]*href="https:\/\/apps\.apple\.com\/[^"]+"[^>]*>/)?.[0];
         const play = m[1].match(/href="(https:\/\/play\.google\.com\/[^"]+)"/)?.[1];
-        if (!apple && !play) continue;
-        expect(play, rel).toBe(playUrl(familyFor(routeOf(rel)), new URL(apple).searchParams.get('ct')));
+        if (!appleTag && !play) continue;
+        const placement = appleTag.match(/data-ct="([a-z0-9_]+)"/)?.[1];
+        const apple = appleTag.match(/href="([^"]+)"/)[1].replace(/&amp;/g, '&');
+        expect(play, rel).toBe(playUrl(familyFor(routeOf(rel)), placement));
+        // Apple carries the page's family instead of the placement.
+        expect(new URL(apple).searchParams.get('ct'), rel).toBe(APPLE_FAMILY_BY_PLAY[familyFor(routeOf(rel))]);
       }
     }
   });
@@ -128,8 +132,11 @@ test.describe('Google Play campaign links (browser)', () => {
       const play = await page.locator('a[data-store="play"], a[data-banner-store="play"]').evaluateAll((els) => els.map((a) => a.getAttribute('href')));
       expect(play.length, ct).toBeGreaterThanOrEqual(6);
       for (const href of play) expect(href, ct).toBe(playUrl(family, ct));
-      const apple = await page.locator('a[data-store="apple"]').evaluateAll((els) => els.map((a) => new URL(a.getAttribute('href')).searchParams.get('ct')));
-      for (const appleCt of apple) expect(appleCt, ct).toBe(ct);
+      const apple = await page.locator('a[data-store="apple"]').evaluateAll((els) => els.map((a) => [new URL(a.getAttribute('href')).searchParams.get('ct'), a.getAttribute('data-ct')]));
+      for (const [appleCt, placement] of apple) {
+        expect(appleCt, ct).toBe(APPLE_FAMILY_BY_PLAY[family]);
+        expect(placement, ct).toBe(ct);
+      }
     }
     await ctx.close();
   });

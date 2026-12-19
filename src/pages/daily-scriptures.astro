@@ -5,7 +5,7 @@ import Header from '../components/Header.astro';
 import StorePair from '../components/StorePair.astro';
 import Footer from '../components/Footer.astro';
 import kjv from '../data/kjv.json';
-import { appStoreLink, pageFamily, playLinkForApple } from '../lib/appstore';
+import { appStoreLink, appleFamilyLink, pageFamily, playLinkForApple } from '../lib/appstore';
 import { TRIAL_NOTE } from '../lib/site';
 
 const day = kjv['Psalms 118:24'];
@@ -71,7 +71,7 @@ const steps = [
         </div>
 
         <p class="mob-store-route is-centered mt-2.5 gap-x-5">
-          <a href="/download/" data-open-store-picker data-picker-apple={appleUrl} data-picker-play={playUrl} data-picker-ct="site_daily_scriptures">App Store &amp; Google Play →</a>
+          <a href="/download/" data-open-store-picker data-picker-apple={appleFamilyLink(appleUrl, pageFamily(Astro.url.pathname))} data-picker-play={playUrl} data-picker-ct="site_daily_scriptures">App Store &amp; Google Play →</a>
         </p>
 
         <div class="dev-col mt-[34px] max-w-[860px]">

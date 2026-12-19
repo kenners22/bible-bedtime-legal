@@ -175,6 +175,96 @@ export function qrFamily(qrCampaign: string): PageFamily {
 }
 
 // Same allowlist as QR_APPLE_LINKS, for the Google Play choices on /download/.
+// Built from the placement links (before the Apple family step below), so
+// every Play utm_content stays the exact placement token.
 export const QR_PLAY_LINKS: Record<string, string> = Object.fromEntries(
   Object.keys(QR_APPLE_LINKS).map((ct) => [ct, playStoreLink(ct, qrFamily(ct))]),
+);
+
+// ── Apple campaign families ────────────────────────────────────────────────
+// App Store Connect hides campaign rows below its privacy threshold, and the
+// site's ~108 placement tokens split a small number of downloads too finely.
+// So every App Store link a visitor can open carries one of seven reader-intent
+// families as its ct, chosen by the page it sits on (the header, the store
+// chooser, sample end cards and QR scans included). The placement detail is
+// not lost: Google Play keeps it as utm_content, and the custom product page
+// (ppid) on each link is unchanged.
+//
+// appStoreLink() above still builds the placement link (ct = placement). That
+// form is a build-time value only: StoreBadge and the few places that hand a
+// link to a script pass it through appleFamilyLink() before it reaches HTML.
+export const APPLE_FAMILIES = [
+  'site_prayers',
+  'site_sleep_stories',
+  'site_psalms_verses',
+  'site_kids',
+  'site_stories',
+  'site_home',
+  'site_download',
+] as const;
+export type AppleFamily = (typeof APPLE_FAMILIES)[number];
+
+const APPLE_FAMILY_BY_PAGE: Record<PageFamily, AppleFamily> = {
+  site_home: 'site_home',
+  site_download: 'site_download',
+  site_stories: 'site_stories',
+  site_guide_prayers: 'site_prayers',
+  site_guide_psalms_sleep: 'site_psalms_verses',
+  site_guide_sleep_stories: 'site_sleep_stories',
+  site_guide_verses_sleep: 'site_psalms_verses',
+  site_kids: 'site_kids',
+  site_compare: 'site_sleep_stories',
+  site_daily: 'site_psalms_verses',
+  site_other: 'site_home',
+};
+
+/** The Apple campaign family for a Play page family (both from the page's path). */
+export function appleFamily(family: PageFamily): AppleFamily {
+  const apple = APPLE_FAMILY_BY_PAGE[family];
+  if (!apple) throw new Error(`Unknown page family: ${family}`);
+  return apple;
+}
+
+/** Rewrite a placement link's ct to its Apple family; pt, ppid and mt are kept as they are. */
+export function appleFamilyLink(placementUrl: string, family: PageFamily): string {
+  const url = new URL(placementUrl);
+  if (`${url.origin}${url.pathname}` !== CAMPAIGN_BASE) return placementUrl;
+  const ct = url.searchParams.get('ct');
+  if (!ct) throw new Error(`App Store link has no campaign token: ${placementUrl}`);
+  const ppid = url.searchParams.get('ppid');
+  return `${CAMPAIGN_BASE}?pt=${PROVIDER_TOKEN}&ct=${appleFamily(family)}${ppid ? `&ppid=${ppid}` : ''}&mt=8`;
+}
+
+/** The placement token a placement link was built with (Play's utm_content). */
+export function placementOf(placementUrl: string): string | undefined {
+  return new URL(placementUrl).searchParams.get('ct') ?? undefined;
+}
+
+// The header, store picker and phone menu open the page's own custom product
+// page, the same one the page's body buttons already use. Story pages pass
+// their story's page (Header productPage prop); pages not listed keep the
+// default App Store page, as before.
+const HEADER_PAGE_BY_FAMILY: Partial<Record<PageFamily, ProductPage>> = {
+  site_guide_prayers: CAMPAIGN_PAGES.site_guide_prayers,
+  site_guide_psalms_sleep: CAMPAIGN_PAGES.site_guide_psalms_sleep,
+  site_guide_sleep_stories: CAMPAIGN_PAGES.site_guide_sleep_stories,
+  site_guide_verses_sleep: CAMPAIGN_PAGES.site_guide_verses_sleep,
+  site_kids: CAMPAIGN_PAGES.site_kids,
+  site_compare: CAMPAIGN_PAGES.site_compare,
+};
+const HEADER_PAGE_BY_PATH: Record<string, ProductPage> = {
+  '/stories/': CAMPAIGN_PAGES.site_stories_index,
+};
+
+/** The custom product page the header's App Store links open on this path. */
+export function headerProductPage(pathname: string): ProductPage | undefined {
+  const path = `/${pathname.replace(/index\.html$/, '').replace(/^\/+|\/+$/g, '')}/`.replace(/^\/\/$/, '/');
+  return HEADER_PAGE_BY_PATH[path] ?? HEADER_PAGE_BY_FAMILY[pageFamily(pathname)];
+}
+
+// QR scans that land on /download/?ct=<printed token>: the printed tokens stay
+// exactly as they are (old printouts and cached pages keep working); the
+// App Store choice credits the family of the page the code was printed on.
+export const QR_APPLE_FAMILY_LINKS: Record<string, string> = Object.fromEntries(
+  Object.entries(QR_APPLE_LINKS).map(([ct, url]) => [ct, appleFamilyLink(url, qrFamily(ct))]),
 );

@@ -4,7 +4,7 @@ import Header from '../components/Header.astro';
 import StorePair from '../components/StorePair.astro';
 import Footer from '../components/Footer.astro';
 
-import { QR_APPLE_LINKS, QR_PLAY_LINKS, appStoreLink, downloadQrLink, pageFamily, playLinkForApple } from '../lib/appstore';
+import { QR_APPLE_FAMILY_LINKS, QR_PLAY_LINKS, appStoreLink, downloadQrLink, pageFamily, playLinkForApple } from '../lib/appstore';
 import { PRICE_TEXT, TRIAL_TEXT, TRIAL_NOTE } from '../lib/site';
 import { stories } from '../lib/stories';
 
@@ -12,6 +12,8 @@ const appStore = appStoreLink('site_download_top');
 const appStoreBottom = appStoreLink('site_download_bottom');
 const playBottom = playLinkForApple(appStoreBottom, pageFamily(Astro.url.pathname));
 const qrLink = downloadQrLink('site_download_qr');
+// QR scans (?ct=<printed token>): the App Store choice carries the printed
+// page's Apple family (QR_APPLE_FAMILY_LINKS); Play keeps the QR token.
 const total = stories.length;
 ---
 <BaseLayout
@@ -102,7 +104,7 @@ const total = stories.length;
   <Footer />
 </BaseLayout>
 
-<script is:inline define:vars={{ QR_APPLE_LINKS, QR_PLAY_LINKS }}>
+<script is:inline define:vars={{ QR_APPLE_LINKS: QR_APPLE_FAMILY_LINKS, QR_PLAY_LINKS }}>
   (() => {
     // Only exact allowlisted QR tokens are honoured; the store links use the
     // prebuilt values, never anything copied from the address.
