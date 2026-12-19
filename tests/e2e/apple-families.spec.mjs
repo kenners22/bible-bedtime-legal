@@ -2,13 +2,13 @@
 // reader-intent families as its ct, chosen by the page it is on (QR scans: the
 // page the code was printed on). Locked against the store links built from
 // main 2c46896 (tests/fixtures/store-links-2c46896.json): the same placements,
-// the same custom product pages (the header now opens the page's own), and
-// byte-for-byte the same Google Play links.
+// exactly the same App Store destinations (every link's URL minus ct, header
+// included), and byte-for-byte the same Google Play links. Measurement only.
 import { expect, test } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  APPLE_FAMILIES, APPLE_FAMILY_BY_PLAY, HEADER_PPID_BY_ROUTE, PPID, appleFamilyFor, appleUrl, familyFor, parsePlay, playUrl,
+  APPLE_FAMILIES, APPLE_FAMILY_BY_PLAY, PPID, appleFamilyFor, appleUrl, familyFor, parsePlay, playUrl,
 } from './play-links.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
@@ -18,12 +18,8 @@ const APPLE_BASE = 'https://apps.apple.com/app/apple-store/id6773492861';
 const CHOOSER = 'https://biblebedtime.uk/download/';
 const decode = (v) => v.replaceAll('&amp;', '&');
 const fileFor = (route) => path.join(dist, route.endsWith('.html') ? route : `${route}index.html`);
-const STORY_PPID = (route, html) => {
-  // A story page's header opens its story's page: the same ppid as its body buttons.
-  const body = [...html.matchAll(/<a\b[^>]*>/g)].map((m) => m[0])
-    .filter((t) => t.includes(`href="${APPLE_BASE}`) && !t.includes('data-ct="site_header"'));
-  return new URL(decode(body[0].match(/href="([^"]+)"/)[1])).searchParams.get('ppid') ?? undefined;
-};
+// The App Store destination without its campaign token: must not change.
+const withoutCt = (href) => { const u = new URL(href); u.searchParams.delete('ct'); return u.toString(); };
 
 function storeLinks(html) {
   const apple = [];
@@ -56,10 +52,9 @@ test.describe('Apple campaign families (static)', () => {
       const family = appleFamilyFor(route);
       expect(APPLE_FAMILIES, route).toContain(family);
       expect(now.apple.length, `${route} App Store link count`).toBe(was.apple.length);
-      const headerPpid = route.startsWith('/stories/') && route !== '/stories/' ? STORY_PPID(route, html) : HEADER_PPID_BY_ROUTE[route];
       now.apple.forEach((link, i) => {
         const [placement, ppidName] = was.apple[i];
-        const want = link.header ? headerPpid : (ppidName ? PPID[ppidName] : undefined);
+        const want = ppidName ? PPID[ppidName] : undefined;
         expect(link.placement ?? '', `${route} #${i} placement`).toBe(placement);
         expect(link.href, `${route} #${i} ${placement}`).toBe(appleUrl(family, want));
         if (link.appleCt !== null) expect(link.appleCt, `${route} data-apple-ct`).toBe(family);
@@ -81,20 +76,20 @@ test.describe('Apple campaign families (static)', () => {
     expect(count).toBeGreaterThan(250);
   });
 
-  test('custom product pages: body buttons unchanged; the header opens the page’s own', () => {
-    for (const [route, page] of Object.entries(HEADER_PPID_BY_ROUTE)) {
+  test('every App Store destination (URL minus ct) is exactly as built from main, header/menu/picker included', () => {
+    let n = 0;
+    for (const [route, was] of Object.entries(before.pages)) {
       const { apple } = storeLinks(fs.readFileSync(fileFor(route), 'utf8'));
-      const headerLinks = apple.filter((l) => l.header);
-      expect(headerLinks.length, route).toBe(3);
-      for (const l of headerLinks) expect(new URL(l.href).searchParams.get('ppid'), route).toBe(page);
-      const bodyPpids = new Set(apple.filter((l) => !l.header).map((l) => new URL(l.href).searchParams.get('ppid')));
-      expect(bodyPpids.has(page), `${route} header matches a body ppid`).toBe(true);
+      apple.forEach((link, i) => {
+        const [placement, ppidName] = was.apple[i];
+        // The main build's link was the placement link: same pt, ppid and mt, ct = placement.
+        const mainHref = placement ? `${APPLE_BASE}?pt=128800181&ct=${placement}${ppidName ? `&ppid=${PPID[ppidName]}` : ''}&mt=8` : null;
+        if (mainHref) expect(withoutCt(link.href), `${route} #${i}`).toBe(withoutCt(mainHref));
+        if (link.header) expect(new URL(link.href).searchParams.get('ppid'), `${route} header`).toBeNull();
+        n += 1;
+      });
     }
-    // Pages without a custom product page keep the default page in the header.
-    for (const route of ['/', '/download/', '/about/', '/bible-stories/', '/daily-scriptures/', '/devotionals/', '/stories/genesis-creation-and-eden/']) {
-      const { apple } = storeLinks(fs.readFileSync(fileFor(route), 'utf8'));
-      for (const l of apple.filter((x) => x.header)) expect(new URL(l.href).searchParams.get('ppid'), route).toBeNull();
-    }
+    expect(n).toBeGreaterThan(250);
   });
 
   test('printed QR codes keep their exact /download/?ct= addresses', () => {
@@ -161,17 +156,18 @@ test.describe('Apple campaign families (browser)', () => {
     });
     const page = await ctx.newPage();
     await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
-    for (const [route, family, ppid] of [
-      ['/bedtime-prayers-for-adults/', 'site_prayers', PPID.adults],
-      ['/bible-sleep-stories/', 'site_sleep_stories', PPID.adults],
-      ['/psalms-for-sleep/', 'site_psalms_verses', PPID.psalms],
-      ['/bible-verses-for-sleep/', 'site_psalms_verses', PPID.daily],
-      ['/bible-bedtime-stories-for-kids/', 'site_kids', PPID.families],
-      ['/stories/psalm-23-the-shepherd/', 'site_stories', PPID.psalms],
-      ['/', 'site_home', undefined],
+    for (const [route, family] of [
+      ['/bedtime-prayers-for-adults/', 'site_prayers'],
+      ['/bible-sleep-stories/', 'site_sleep_stories'],
+      ['/psalms-for-sleep/', 'site_psalms_verses'],
+      ['/bible-verses-for-sleep/', 'site_psalms_verses'],
+      ['/bible-bedtime-stories-for-kids/', 'site_kids'],
+      ['/stories/psalm-23-the-shepherd/', 'site_stories'],
+      ['/', 'site_home'],
     ]) {
       await page.goto(route);
-      const want = appleUrl(family, ppid);
+      // Header destination unchanged (default page, no ppid); only ct follows the page.
+      const want = appleUrl(family);
       await expect(page.locator('header a.head-btn--ios'), route).toBeVisible();
       await expect(page.locator('header a.head-btn--ios'), route).toHaveAttribute('href', want);
       await expect(page.locator('#hdr-apple'), route).toHaveAttribute('href', want);

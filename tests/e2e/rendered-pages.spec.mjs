@@ -142,7 +142,7 @@ test.describe('rendered pages', () => {
         route,
         header: await page.locator('body > header').evaluate((element) =>
           // Only the Play page family differs between pages; androidHref below checks it exactly.
-          element.innerHTML.replace(/\s+aria-current="page"/g, '').replace(/(utm_campaign(?:%3D|=))site_[a-z_]+/g, '$1FAMILY').replace(/(ct=|data-apple-ct=")site_[a-z_]+/g, '$1FAMILY').replace(/&amp;ppid=[0-9a-f-]+/g, '').replace(/\s+/g, ' ').trim()),
+          element.innerHTML.replace(/\s+aria-current="page"/g, '').replace(/(utm_campaign(?:%3D|=))site_[a-z_]+/g, '$1FAMILY').replace(/(ct=|data-apple-ct=")site_[a-z_]+/g, '$1FAMILY').replace(/\s+/g, ' ').trim()),
         footer: await page.locator('body > footer').evaluate((element) => element.innerHTML.replace(/\s+/g, ' ').trim()),
         logo: await page.locator('body > header img').first().getAttribute('src'),
         name: await page.locator('body > header .brand-name').textContent(),
@@ -166,9 +166,7 @@ test.describe('rendered pages', () => {
         '/about/',
       ]);
       expect(snapshot.fallbackHref, snapshot.route).toBe('/download/');
-      // Story pages open their story's custom product page (checked in apple-families.spec.mjs); compare the rest.
-      const storyPage = /^\/stories\/[^/]+\/$/.test(snapshot.route);
-      expect(storyPage ? snapshot.iosHref.replace(/&ppid=[0-9a-f-]+/, '') : snapshot.iosHref, snapshot.route).toBe(headerAppleUrlFor(snapshot.route));
+      expect(snapshot.iosHref, snapshot.route).toBe(headerAppleUrlFor(snapshot.route));
       // The header pill credits the page it sits on (a guide's header, that guide).
       expect(snapshot.androidHref, snapshot.route).toBe(playUrlFor(snapshot.route, 'site_header'));
     }

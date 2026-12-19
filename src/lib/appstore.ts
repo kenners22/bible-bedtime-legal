@@ -240,28 +240,6 @@ export function placementOf(placementUrl: string): string | undefined {
   return new URL(placementUrl).searchParams.get('ct') ?? undefined;
 }
 
-// The header, store picker and phone menu open the page's own custom product
-// page, the same one the page's body buttons already use. Story pages pass
-// their story's page (Header productPage prop); pages not listed keep the
-// default App Store page, as before.
-const HEADER_PAGE_BY_FAMILY: Partial<Record<PageFamily, ProductPage>> = {
-  site_guide_prayers: CAMPAIGN_PAGES.site_guide_prayers,
-  site_guide_psalms_sleep: CAMPAIGN_PAGES.site_guide_psalms_sleep,
-  site_guide_sleep_stories: CAMPAIGN_PAGES.site_guide_sleep_stories,
-  site_guide_verses_sleep: CAMPAIGN_PAGES.site_guide_verses_sleep,
-  site_kids: CAMPAIGN_PAGES.site_kids,
-  site_compare: CAMPAIGN_PAGES.site_compare,
-};
-const HEADER_PAGE_BY_PATH: Record<string, ProductPage> = {
-  '/stories/': CAMPAIGN_PAGES.site_stories_index,
-};
-
-/** The custom product page the header's App Store links open on this path. */
-export function headerProductPage(pathname: string): ProductPage | undefined {
-  const path = `/${pathname.replace(/index\.html$/, '').replace(/^\/+|\/+$/g, '')}/`.replace(/^\/\/$/, '/');
-  return HEADER_PAGE_BY_PATH[path] ?? HEADER_PAGE_BY_FAMILY[pageFamily(pathname)];
-}
-
 // QR scans that land on /download/?ct=<printed token>: the printed tokens stay
 // exactly as they are (old printouts and cached pages keep working); the
 // App Store choice credits the family of the page the code was printed on.

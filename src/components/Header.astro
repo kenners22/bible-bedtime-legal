@@ -1,21 +1,19 @@
 ---
-import { appStoreLink, headerProductPage, pageFamily, playStoreLink, type ProductPage } from '../lib/appstore';
+import { appStoreLink, pageFamily, playStoreLink } from '../lib/appstore';
 import { TRIAL_NOTE } from '../lib/site';
 import StoreBadge from './StoreBadge.astro';
 import StorePair from './StorePair.astro';
 
 interface Props {
   locale?: 'en' | 'es';
-  /** Custom product page for the header's App Store links (story pages pass their story's). */
-  productPage?: ProductPage;
 }
 
-const { locale = 'en', productPage } = Astro.props;
+const { locale = 'en' } = Astro.props;
 const isSpanish = locale === 'es';
 const currentPath = Astro.url.pathname.replace(/\/?$/, '/');
 // Placement link; StoreBadge gives it this page's Apple family as ct. The
-// header opens the same custom product page as the page's own buttons.
-const headerAppleUrl = appStoreLink('site_header', productPage ?? headerProductPage(Astro.url.pathname));
+// destination (default App Store page, no ppid) is unchanged.
+const headerAppleUrl = appStoreLink('site_header');
 // The header on a guide credits that guide's family on Google Play.
 const headerPlayUrl = playStoreLink('site_header', pageFamily(Astro.url.pathname));
 

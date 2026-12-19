@@ -78,15 +78,6 @@ export const PPID = {
 export function appleUrl(family, ppid) {
   return `https://apps.apple.com/app/apple-store/id6773492861?pt=128800181&ct=${family}${ppid ? `&ppid=${ppid}` : ''}&mt=8`;
 }
-// The custom product page each route's header opens (story pages: their story's).
-export const HEADER_PPID_BY_ROUTE = {
-  '/bedtime-prayers-for-adults/': PPID.adults,
-  '/psalms-for-sleep/': PPID.psalms,
-  '/bible-sleep-stories/': PPID.adults,
-  '/bible-verses-for-sleep/': PPID.daily,
-  '/bible-bedtime-stories-for-kids/': PPID.families,
-  '/christian-sleep-app-comparison/': PPID.adults,
-  '/stories/': PPID.families,
-};
-export const headerAppleUrlFor = (route) => appleUrl(appleFamilyFor(route), HEADER_PPID_BY_ROUTE[route.replace(/\?.*$/, '')]);
+// The header, picker and menu keep their destination (the default App Store page, no ppid); only ct is grouped.
+export const headerAppleUrlFor = (route) => appleUrl(appleFamilyFor(route));
 export const appleCt = (href) => new URL(href).searchParams.get('ct');

@@ -229,8 +229,10 @@ test.describe('FAQ structured data', () => {
 });
 
 test.describe('name, comparison and family pages', () => {
+  // Body App Store links by Apple ct (the header keeps the default page, so it is left out, as before).
   const ppid = (html, ct) =>
-    [...html.matchAll(/href="(https:\/\/apps\.apple\.com\/[^"]+)"/g)]
+    [...html.matchAll(/<a\b[^>]*href="(https:\/\/apps\.apple\.com\/[^"]+)"[^>]*>/g)]
+      .filter((m) => !m[0].includes('data-ct="site_header"'))
       .map((m) => new URL(m[1].replaceAll('&amp;', '&')))
       .filter((u) => u.searchParams.get('ct') === ct)
       .map((u) => u.searchParams.get('ppid'));
