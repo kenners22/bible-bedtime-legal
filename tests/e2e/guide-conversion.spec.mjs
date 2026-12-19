@@ -15,6 +15,7 @@ const SAMPLE = 'http://127.0.0.1:18766';
 const TRIAL_TERMS =
   'a 14\u2011day free trial for eligible new subscribers, then £4.99 a month or £34.99 a year unless you cancel.';
 const TRIAL_NOTE = `Three stories stay free. Premium has ${TRIAL_TERMS}`;
+const PRAYER_NOTE = 'Read tonight’s Scripture and teaching free. Premium adds a bedtime prayer and blessing.';
 const CHOOSER_URL = 'https://biblebedtime.uk/download/';
 
 const IPHONE_UA =
@@ -554,8 +555,99 @@ test.describe('Psalms guide playable chips', () => {
   });
 });
 
-test.describe('honest 14-day free trial line beside every App Store button', () => {
-  test('every built English page puts the shared 14-day trial line with the post-trial price next to every resting in-page App Store button', async ({ page }) => {
+test.describe('Adult prayer guide', () => {
+  const route = '/bedtime-prayers-for-adults/';
+  const placement = 'site_guide_prayers_after1';
+  const apple = `https://apps.apple.com/app/apple-store/id6773492861?pt=128800181&ct=${placement}&ppid=1d9bac35-aca3-441c-9731-674d291d9b08&mt=8`;
+  const play = playUrlFor(route, placement);
+
+  test('six linked prayers retain their gold phrases and one invitation follows the first Amen', async ({ page }) => {
+    await open(page, SHIPPED, route);
+    const ids = ['peace', 'anxiety', 'protection', 'thanks', 'awake', 'loved-ones'];
+    const links = page.getByRole('navigation', { name: 'Prayers on this page' }).locator('a');
+    expect(await links.evaluateAll((items) => items.map((a) => a.hash))).toEqual(ids.map((id) => '#' + id));
+    const prayers = page.locator('.prayer');
+    expect(await prayers.evaluateAll((items) => items.map((p) => p.id))).toEqual(ids);
+    await expect(prayers.locator('h2')).toHaveText(await links.allTextContents());
+    await expect(prayers.locator('p:last-child')).toHaveText(ids.map(() => /Amen\.$/));
+    expect(await prayers.evaluateAll((items) => items.map((p) =>
+      [...p.querySelectorAll('.gold-word')].map((span) => span.textContent)
+    ))).toEqual([
+      ['Quiet', 'peace', 'safe'], ['care for me', 'your peace'], ['Watch over', 'your wings', 'refreshed'],
+      ['gifts', 'rest', 'mercies'], ['remember', 'Be near', 'trust'], ['rest', 'heal', 'hold them'],
+    ]);
+    await expect(page.locator('.invitation')).toHaveCount(1);
+    await expect(page.locator('#peace + aside.invitation + #anxiety')).toHaveCount(1);
+    const invitation = page.getByRole('complementary', { name: 'End the day in prayer' });
+    await expect(invitation.locator('.scripture-card__ref')).toHaveText('Bible Bedtimes app');
+    await expect(invitation.locator('p')).toHaveText(PRAYER_NOTE);
+    await expect(page.locator(`[data-ct="${placement}"]`)).toHaveCount(2);
+  });
+
+  for (const [name, width, ua, stores, js = true] of [
+    ['iPhone', 320, IPHONE_UA, ['apple']],
+    ['Android', 360, ANDROID_UA, ['play']],
+    ['unknown mobile', 390, undefined, ['apple', 'play']],
+    ['desktop', 1366, undefined, ['apple', 'play']],
+    ['wide iPad', 1024, IPHONE_UA, ['apple', 'play']],
+    ['no JS', 320, ANDROID_UA, ['apple', 'play'], false],
+  ]) {
+    test(`${name} shows the right direct stores and retains both routes`, async ({ browser }) => {
+      const page = await browser.newPage({ viewport: { width, height: 844 }, userAgent: ua, javaScriptEnabled: js });
+      try {
+        await open(page, SHIPPED, route + '?ct=ignored&utm_campaign=ignored');
+        const invitation = page.locator('.invitation');
+        const visible = invitation.locator('a:visible');
+        await expect(visible).toHaveCount(stores.length);
+        await expect(invitation.locator('[data-store="apple"]')).toHaveAttribute('href', apple);
+        await expect(invitation.locator('[data-store="play"]')).toHaveAttribute('href', play);
+        for (const store of stores) {
+          const link = invitation.locator(`[data-store="${store}"]`);
+          await expect(link).toBeVisible();
+          await expect(link).toHaveAccessibleName(store === 'apple' ? 'App Store' : 'Google Play');
+          expect((await link.boundingBox()).height).toBeGreaterThanOrEqual(44);
+        }
+        if (stores.length === 1) {
+          await page.getByRole('button', { name: 'Menu', exact: true }).press('Enter');
+          await expect(page.locator('#menu-apple')).toBeVisible();
+          await expect(page.locator('#menu-play')).toBeVisible();
+          await expect(page.locator('#menu-play')).toHaveAttribute('href', playUrlFor(route, 'site_header'));
+          await page.keyboard.press('Escape');
+          await expect(page.locator('#site-menu')).toBeHidden();
+        }
+        await expect(invitation.locator('p')).toHaveCSS('font-size', '16px');
+        await expect(page.locator('#peace .scripture-card__quote')).toHaveCSS('font-size', width >= 640 ? '25px' : '22px');
+      } finally {
+        await page.close();
+      }
+    });
+  }
+
+  test('200% type, user spacing and forced colours keep the cards readable at 320px', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    await open(page, SHIPPED, route);
+    await page.addStyleTag({ content: `
+      html { font-size: 200% !important; }
+      * { line-height: 1.5 !important; letter-spacing: .12em !important; word-spacing: .16em !important; }
+      p { margin-bottom: 2em !important; }
+    ` });
+    await expect(page.locator('#peace .scripture-card__quote')).toHaveCSS('font-size', '44px');
+    await expect(page.locator('.invitation-copy')).toHaveCSS('font-size', '32px');
+    const overflow = await page.locator('.prayers, .prayers *').evaluateAll((items) =>
+      items.filter((el) => el.clientWidth && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1))
+        .map((el) => el.outerHTML.slice(0, 80)));
+    expect(overflow).toEqual([]);
+    await page.emulateMedia({ forcedColors: 'active' });
+    const text = page.locator('.prayers h2, .prayers h3, .prayers p, .gold-word, .invitation a');
+    expect(await text.evaluateAll((items) => items.every((el) => {
+      const css = getComputedStyle(el);
+      return css.color !== 'rgba(0, 0, 0, 0)' && css.backgroundImage === 'none';
+    }))).toBe(true);
+  });
+});
+
+test.describe('free and Premium wording beside store buttons', () => {
+  test('English pages keep trial terms and prices, with a short free/Premium note for the prayer invitation', async ({ page }) => {
     expect(englishPages.length).toBeGreaterThan(45);
     expect(TRIAL_NOTE).toMatch(/then £4\.99 a month or £34\.99 a year unless you cancel\.$/);
 
@@ -574,7 +666,7 @@ test.describe('honest 14-day free trial line beside every App Store button', () 
 
     // Rendered DOM structural check on every primary template route: every resting main App Store button
     // (outside [data-sample-ended], which carries its own free/Premium minutes-left copy) lives inside a
-    // [data-app-cta] block containing a [data-trial-note] with the exact shared wording.
+    // [data-app-cta] block. Only the invitation after the first prayer describes free/Premium instead of a trial.
     const routes = [
       '/',
       '/bedtime-prayers-for-adults/',
@@ -594,19 +686,21 @@ test.describe('honest 14-day free trial line beside every App Store button', () 
     ];
     for (const route of routes) {
       await open(page, SHIPPED, route);
-      const check = await page.evaluate((expected) => {
+      const check = await page.evaluate(({ trial, prayer }) => {
         const buttons = [...document.querySelectorAll('main a[data-store="apple"], main a[data-store="play"]')]
           .filter((a) => !a.closest('[data-sample-ended]'));
         return buttons.map((btn) => {
           const box = btn.closest('[data-app-cta]');
-          const note = box?.querySelector('[data-trial-note]')?.textContent?.trim() ?? '';
-          return { href: btn.getAttribute('href'), hasBox: Boolean(box), matches: note === expected };
+          const invitation = location.pathname === '/bedtime-prayers-for-adults/'
+            && box?.matches('#peace + aside.invitation') && btn.dataset.ct === 'site_guide_prayers_after1';
+          const note = box?.querySelector(invitation ? '.invitation-copy' : '[data-trial-note]')?.textContent?.trim();
+          return { href: btn.getAttribute('href'), hasBox: Boolean(box), matches: note === (invitation ? prayer : trial) };
         });
-      }, TRIAL_NOTE);
+      }, { trial: TRIAL_NOTE, prayer: PRAYER_NOTE });
       expect(check.length, `${route} expected at least two resting main store links`).toBeGreaterThanOrEqual(2);
       for (const item of check) {
         expect(item.hasBox, `${route} ${item.href} missing data-app-cta`).toBe(true);
-        expect(item.matches, `${route} ${item.href} missing matching data-trial-note`).toBe(true);
+        expect(item.matches, `${route} ${item.href} missing matching free/Premium wording`).toBe(true);
       }
     }
   });
