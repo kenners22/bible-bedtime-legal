@@ -42,7 +42,9 @@ import { guides } from '../data/guides';
   </div>
   <div class="wrap pb-8">
     <div class="border-t border-cream/[0.12] pt-[18px] small text-cream/70">
-      © {year} {isSpanish ? 'Bible Bedtime' : 'Bible Bedtimes'}
+      © {year} {isSpanish ? 'Bible Bedtime' : 'Bible Bedtimes'}{!isSpanish && (
+        <p class="footer-marks mt-2 max-w-[62em] text-[12.5px] leading-[1.5]">Apple and the Apple logo are trademarks of Apple Inc., registered in the U.S. and other countries and regions. App Store is a service mark of Apple Inc. Google Play and the Google Play logo are trademarks of Google LLC.</p>
+      )}
     </div>
   </div>
 </footer>

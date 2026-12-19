@@ -1,5 +1,5 @@
 ---
-import { appStoreLink, downloadQrLink, pageFamily, playLinkForApple } from '../lib/appstore';
+import { appStoreLink, downloadQrLink } from '../lib/appstore';
 import { sampleFor } from '../lib/samples';
 import { TRIAL_NOTE } from '../lib/site';
 import { isFree, minutes, stories } from '../lib/stories';
@@ -8,7 +8,6 @@ import SamplePlayer from './SamplePlayer.astro';
 import StorePair from './StorePair.astro';
 
 const appStore = appStoreLink('site_home_hero');
-const playStore = playLinkForApple(appStore, pageFamily(Astro.url.pathname));
 const qrUrl = downloadQrLink('site_home_hero_qr');
 const endUrl = appStoreLink('site_home_hero_end');
 const story = stories.find((s) => s.id === 'genesis-creation-and-eden');
@@ -45,7 +44,7 @@ const sample = sampleFor('genesis-creation-and-eden');
 
       <div class="hero__cta" data-app-cta data-hero-cta>
         <div class="desk-only-stores" data-hero-early-btns>
-          <StorePair appUrl={appStore} desktopRow idPrefix="hero" />
+          <StorePair appUrl={appStore} idPrefix="hero" />
         </div>
 
         {sample && story && (
@@ -67,10 +66,6 @@ const sample = sampleFor('genesis-creation-and-eden');
         <div class="hero__foot" data-hero-early-foot>
           <div class="hero__foot-text">
             <p class="trial-note hero__trial desk-only-trial" data-trial-note>{TRIAL_NOTE}</p>
-            <p class="mob-store-route mt-1">
-              <span>Need the other store?</span>
-              <a href="/download/" data-open-store-picker data-picker-apple={appStore} data-picker-play={playStore} data-picker-ct="site_home_hero">App Store &amp; Google Play →</a>
-            </p>
             <ul class="hero__bullets">
               <li><span class="dot" aria-hidden="true"></span>Free to download</li>
               <li><span class="dot" aria-hidden="true"></span>Sleep timer included</li>
@@ -147,6 +142,7 @@ const sample = sampleFor('genesis-creation-and-eden');
   .hero__sample { margin-top: 0; }
   .hero__trial { margin-top: 12px; max-width: 44ch; }
   .hero__bullets { display: none; }
+  .hero__foot { display: none; }
   .hero-phone-mobile {
     display: flex;
     justify-content: center;

@@ -45,7 +45,7 @@ const parts = [
           Tonight’s Scripture passage and Daily Teaching are free. Premium adds prayers, closing blessings and the teaching archive.
         </p>
         <div class="desk-only-stores max-w-[520px] mx-auto" data-app-cta>
-          <StorePair appUrl={appleUrl} desktopRow centered idPrefix="dev" />
+          <StorePair appUrl={appleUrl} centered idPrefix="dev" />
           <p class="trial-note" data-trial-note>{TRIAL_NOTE}</p>
           <p class="mt-2">
             <a href="/daily-scriptures/" class="quiet-link !text-[15px]">Or read the Psalm 23:1 sample <span aria-hidden="true">→</span></a>
@@ -101,10 +101,7 @@ const parts = [
 
         <div class="mob-only-lower-cta" data-app-cta>
           <p class="eyebrow !text-[11px]">Get the app</p>
-          <p class="mob-store-route is-centered mt-1 gap-x-5">
-            <a href={appleUrl} data-store="apple" data-ct="site_devotionals">App Store</a>
-            <a href={playUrl} data-store="play" data-ct="site_devotionals">Google Play</a>
-          </p>
+          <StorePair appUrl={appleUrl} playUrl={playUrl} platform appleLabel="App Store" playLabel="Google Play" class="mob-store-badges mt-2.5" />
           <p class="trial-note" data-trial-note>{TRIAL_NOTE}</p>
         </div>
       </div>

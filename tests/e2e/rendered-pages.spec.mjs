@@ -101,9 +101,9 @@ test.describe('rendered pages', () => {
       if (viewport.width < 1024) {
         const headerBtn = page.locator('body > header a.head-btn--fallback');
         await expect(headerBtn).toBeVisible();
-        const routeLink = page.locator('[data-open-store-picker]').first();
-        await expect(routeLink).toBeVisible();
-        expect((await routeLink.boundingBox()).y + (await routeLink.boundingBox()).height).toBeLessThanOrEqual(viewport.height);
+        expect((await headerBtn.boundingBox()).y + (await headerBtn.boundingBox()).height).toBeLessThanOrEqual(viewport.height);
+        // The hero's former "Need the other store?" row is gone; the header and menu cover both stores.
+        await expect(page.locator('[data-open-store-picker]')).toHaveCount(0);
         const phone = page.locator('.hero-phone-mobile img[src="/assets/app/app-tonight-20261204.webp"]');
         await expect(phone).toBeVisible();
         expect(await phone.evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
@@ -192,7 +192,7 @@ test.describe('rendered pages', () => {
       const blocking = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
       expect(blocking).toEqual([]);
       if (route === '/') {
-        await page.locator('[data-open-store-picker]').first().click();
+        await page.locator('[data-store-picker-toggle]').click();
         const pickerResults = await new AxeBuilder({ page }).analyze();
         expect(pickerResults.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
         await page.keyboard.press('Escape');

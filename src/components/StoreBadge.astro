@@ -1,0 +1,23 @@
+---
+// One official store badge as a link. The artwork in /assets/badges/ is the
+// unmodified black App Store badge and the English Google Play badge; size it
+// only through the --badge-h custom property (40px minimum on screen).
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends HTMLAttributes<'a'> {
+  store: 'apple' | 'play';
+  href: string;
+}
+
+const { store, href, class: className = '', ...attrs } = Astro.props;
+const apple = store === 'apple';
+---
+<a href={href} class:list={['store-badge', `store-badge--${store}`, className]} {...attrs}>
+  <img
+    src={apple ? '/assets/badges/app-store.svg' : '/assets/badges/google-play.svg'}
+    alt={apple ? 'Download on the App Store' : 'Get it on Google Play'}
+    width={apple ? 120 : 135}
+    height="40"
+    decoding="async"
+  />
+</a>

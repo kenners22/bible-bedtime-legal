@@ -275,7 +275,7 @@ const siteJsonLd = {
           <p class="inside-swipe-cue">Swipe across to preview {screens.length} screens →</p>
         </div>
         <div class="inside-cta-desk" data-app-cta>
-          <StorePair appUrl={appStoreLink('site_home_gallery')} desktopRow idPrefix="gallery" />
+          <StorePair appUrl={appStoreLink('site_home_gallery')} idPrefix="gallery" />
           <p class="trial-note" data-trial-note>{TRIAL_NOTE}</p>
         </div>
       </div>
@@ -424,13 +424,9 @@ const siteJsonLd = {
         <p class="lead mt-2.5 mx-auto max-w-[34em]">Free to start on iPhone, iPad and Android.</p>
         <div data-app-cta class="max-w-[520px] mx-auto">
           <div class="desk-only-stores mt-[22px]">
-            <StorePair appUrl={finalAppleUrl} desktopRow centered idPrefix="final" />
+            <StorePair appUrl={finalAppleUrl} centered idPrefix="final" />
           </div>
-          <p class="mob-store-route is-centered mt-3">
-            <a href={finalAppleUrl} data-store="apple" data-ct="site_home_final">App Store</a>
-            <span aria-hidden="true" class="text-cream/40">·</span>
-            <a href={finalPlayUrl} data-store="play" data-ct="site_home_final">Google Play</a>
-          </p>
+          <StorePair appUrl={finalAppleUrl} playUrl={finalPlayUrl} platform appleLabel="App Store" playLabel="Google Play" class="mob-store-badges mt-4" />
           <p class="trial-note mt-3 mx-auto max-w-[48ch]" data-trial-note>{TRIAL_NOTE}</p>
           <p class="mt-1">
             <a href="/download/" class="quiet-link !text-[14.5px]">Download details &amp; QR code <span aria-hidden="true">→</span></a>
