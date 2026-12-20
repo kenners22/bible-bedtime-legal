@@ -3,9 +3,11 @@
 // unmodified black App Store badge and the English Google Play badge; size it
 // only through the --badge-h custom property (40px minimum on screen).
 // An App Store href arrives as a placement link and leaves with this page's
-// Apple campaign family as its ct (lib/appstore.ts, appleFamilyLink).
+// Apple campaign family as its ct (lib/appstore.ts, appleFamilyLink). The
+// placement stays on data-ct; no other copy of the ct is kept in the markup,
+// so a /download/ QR rewrite cannot leave stale metadata behind.
 import type { HTMLAttributes } from 'astro/types';
-import { appleFamilyLink, pageFamily, placementOf } from '../lib/appstore';
+import { appleFamilyLink, pageFamily } from '../lib/appstore';
 
 interface Props extends HTMLAttributes<'a'> {
   store: 'apple' | 'play';
@@ -15,9 +17,8 @@ interface Props extends HTMLAttributes<'a'> {
 const { store, href, class: className = '', ...attrs } = Astro.props;
 const apple = store === 'apple';
 const finalHref = apple ? appleFamilyLink(href, pageFamily(Astro.url.pathname)) : href;
-const appleCt = apple && finalHref !== href ? placementOf(finalHref) : undefined;
 ---
-<a href={finalHref} class:list={['store-badge', `store-badge--${store}`, className]} data-apple-ct={appleCt} {...attrs}>
+<a href={finalHref} class:list={['store-badge', `store-badge--${store}`, className]} {...attrs}>
   <img
     src={apple ? '/assets/badges/app-store.svg' : '/assets/badges/google-play.svg'}
     alt={apple ? 'Download on the App Store' : 'Get it on Google Play'}

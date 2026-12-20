@@ -7,6 +7,7 @@
 import { expect, test } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import {
   APPLE_FAMILIES, APPLE_FAMILY_BY_PLAY, PPID, appleFamilyFor, appleUrl, familyFor, parsePlay, playUrl,
 } from './play-links.mjs';
@@ -14,9 +15,13 @@ import {
 const root = path.resolve(import.meta.dirname, '../..');
 const dist = path.join(root, 'dist');
 const before = JSON.parse(fs.readFileSync(path.join(root, 'tests/fixtures/store-links-2c46896.json'), 'utf8'));
+// Printed QR codes (route, order, address, artwork hash) and JSON-LD blocks
+// (dates normalised) from the main 2c46896 build.
+const pinned = JSON.parse(fs.readFileSync(path.join(root, 'tests/fixtures/qr-jsonld-2c46896.json'), 'utf8'));
 const APPLE_BASE = 'https://apps.apple.com/app/apple-store/id6773492861';
 const CHOOSER = 'https://biblebedtime.uk/download/';
 const decode = (v) => v.replaceAll('&amp;', '&');
+const sha16 = (v) => crypto.createHash('sha256').update(v).digest('hex').slice(0, 16);
 const fileFor = (route) => path.join(dist, route.endsWith('.html') ? route : `${route}index.html`);
 // The App Store destination without its campaign token: must not change.
 const withoutCt = (href) => { const u = new URL(href); u.searchParams.delete('ct'); return u.toString(); };
@@ -57,7 +62,8 @@ test.describe('Apple campaign families (static)', () => {
         const want = ppidName ? PPID[ppidName] : undefined;
         expect(link.placement ?? '', `${route} #${i} placement`).toBe(placement);
         expect(link.href, `${route} #${i} ${placement}`).toBe(appleUrl(family, want));
-        if (link.appleCt !== null) expect(link.appleCt, `${route} data-apple-ct`).toBe(family);
+        // The family lives only in the href; no second copy can go stale.
+        expect(link.appleCt, `${route} data-apple-ct`).toBeNull();
         seen.add(family);
       });
       pages += 1;
@@ -92,21 +98,53 @@ test.describe('Apple campaign families (static)', () => {
     expect(n).toBeGreaterThan(250);
   });
 
-  test('printed QR codes keep their exact /download/?ct= addresses', () => {
-    for (const route of Object.keys(before.pages)) {
+  test('printed QR codes keep their exact address, artwork and position on every page', () => {
+    const htmlRoutes = (dir, base = '/') => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+      if (e.isDirectory()) return htmlRoutes(path.join(dir, e.name), `${base}${e.name}/`);
+      if (!e.name.endsWith('.html')) return [];
+      return [e.name === 'index.html' ? base : `${base}${e.name}`];
+    });
+    const now = {};
+    for (const route of htmlRoutes(dist)) {
       const html = fs.readFileSync(fileFor(route), 'utf8');
-      for (const m of html.matchAll(/data-qr-link="([^"]+)"/g)) {
-        const ct = new URL(decode(m[1])).searchParams.get('ct');
-        expect(decode(m[1]), route).toBe(`${CHOOSER}?ct=${ct}`);
-        expect(Object.keys(before.qr), route).toContain(ct);
-      }
+      const marks = [...html.matchAll(/data-qr-link="([^"]+)"/g)];
+      if (!marks.length) continue;
+      now[route] = marks.map((m, i) => {
+        const end = i + 1 < marks.length ? marks[i + 1].index : html.length;
+        const svg = html.slice(m.index + m[0].length, end).match(/<svg\b[^>]*aria-label="QR code[^"]*"[\s\S]*?<\/svg>/);
+        let art = svg ? sha16([...svg[0].matchAll(/<path d="([^"]+)"/g)].map((p) => p[1]).join('')) : null;
+        const tag = html.slice(html.lastIndexOf('<', m.index), m.index);
+        const img = tag.match(/^<img src="([^"]+)"/);
+        if (img && !art) art = `${img[1]}#${sha16(fs.readFileSync(path.join(dist, img[1].replace(/^\//, ''))))}`;
+        return [decode(m[1]), art];
+      });
+    }
+    expect(now).toEqual(pinned.qr);
+    expect(Object.values(now).flat()).toHaveLength(19);
+    expect(new Set(Object.values(now).flat().map(([link]) => link)).size).toBe(13);
+  });
+
+  test('no App Store link carries a second copy of its campaign token', () => {
+    for (const route of Object.keys(before.pages)) {
+      expect(fs.readFileSync(fileFor(route), 'utf8'), route).not.toContain('data-apple-ct');
     }
   });
 
-  test('the Smart App Banner and structured data are unchanged (no campaign data there)', () => {
+  test('the Smart App Banner is unchanged (no campaign data there)', () => {
     const html = fs.readFileSync(fileFor('/bedtime-prayers-for-adults/'), 'utf8');
     expect(html).toContain('<meta name="apple-itunes-app" content="app-id=6773492861">');
     expect(html).not.toContain('affiliate-data');
+  });
+
+  test('every JSON-LD block is as built from main apart from its dates', () => {
+    const DATE = /"\d{4}-\d{2}-\d{2}(?:T[0-9:.+Z-]*)?"/g;
+    const now = {};
+    for (const route of Object.keys(pinned.jsonld)) {
+      now[route] = [...fs.readFileSync(fileFor(route), 'utf8').matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)]
+        .map((m) => sha16(m[1].replace(DATE, '"DATE"')));
+    }
+    expect(now).toEqual(pinned.jsonld);
+    expect(Object.values(now).flat()).toHaveLength(93);
   });
 });
 
@@ -136,7 +174,37 @@ test.describe('Apple campaign families (browser)', () => {
       }
       const play = await page.locator('a[data-store="play"], a[data-banner-store="play"]').evaluateAll((els) => els.map((a) => a.getAttribute('href')));
       for (const href of play) expect(href, ct).toBe(playUrl(playFamily, ct));
+      expect(await page.locator('[data-apple-ct]').count(), ct).toBe(0);
     }
+  });
+
+  test('after a QR scan the header picker opens and closes on the QR links (no stale metadata)', async ({ browser }) => {
+    const ctx = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      userAgent: 'Mozilla/5.0 (Linux; U; Unknown phone) AppleWebKit/537.36 (KHTML, like Gecko) Mobile Safari/537.36',
+    });
+    const page = await ctx.newPage();
+    await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
+    for (const [ct, ppidName] of Object.entries(before.qr)) {
+      await page.goto(`/download/?ct=${ct}`);
+      const playFamily = QR_PLAY_FAMILY[ct.replace(/(_t)?_qr$/, '')];
+      const want = appleUrl(APPLE_FAMILY_BY_PLAY[playFamily], ppidName ? PPID[ppidName] : undefined);
+      const picker = page.locator('#store-picker');
+      const toggle = page.locator('[data-store-picker-toggle]');
+      for (let round = 0; round < 2; round += 1) {
+        await toggle.click();
+        await expect(picker, ct).toBeVisible();
+        await expect(picker.locator('#hdr-apple'), ct).toHaveAttribute('href', want);
+        await expect(picker.locator('#hdr-apple'), ct).toHaveAttribute('data-ct', ct);
+        await expect(picker.locator('#hdr-play'), ct).toHaveAttribute('href', playUrl(playFamily, ct));
+        await picker.locator('[data-store-picker-close]').click();
+        await expect(picker, ct).toBeHidden();
+        await expect(picker.locator('#hdr-apple'), ct).toHaveAttribute('href', want);
+        await expect(picker.locator('#hdr-apple'), ct).toHaveAttribute('data-ct', ct);
+      }
+      expect(await page.locator('[data-apple-ct]').count(), ct).toBe(0);
+    }
+    await ctx.close();
   });
 
   test('family names and unknown tokens arriving as ?ct= change nothing', async ({ page }) => {

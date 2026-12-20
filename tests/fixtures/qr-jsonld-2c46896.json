@@ -1,0 +1,282 @@
+{
+ "source": "main 2c46896 build",
+ "qr": {
+  "/bedtime-prayers-for-adults/": [
+   [
+    "https://biblebedtime.uk/download/?ct=site_guide_prayers_t_qr",
+    "e9cf571e4c632b11"
+   ],
+   [
+    "https://biblebedtime.uk/download/?ct=site_guide_prayers_t_qr",
+    "e9cf571e4c632b11"
+   ],
+   [
+    "https://biblebedtime.uk/download/?ct=site_guide_prayers_qr",
+    "330ead320290d55d"
+   ]
+  ],
+  "/bible-bedtime-stories-for-kids/": [
+   [
+    "https://biblebedtime.uk/download/?ct=site_kids_qr",
+    "511d27cb9b1f76c0"
+   ]
+  ],
+  "/bible-sleep-stories/": [
+   [
+    "https://biblebedtime.uk/download/?ct=site_guide_sleep_stories_t_qr",
+    "d1f612f6044240f0"
+   ],
+   [
+    "https://biblebedtime.uk/download/?ct=site_guide_sleep_stories_t_qr",
+    "d1f612f6044240f0"
+   ],
+   [
+    "https://biblebedtime.uk/download/?ct=site_guide_sleep_stories_qr",
+    "cbdcb85425f57786"
+   ]
+  ],
+  "/bible-verses-for-sleep/": [
+   [
+    "https://biblebedtime.uk/download/?ct=site_guide_verses_sleep_t_qr",
+    "7395fcdf5ae24ed4"
+   ],
+   [
+    "https://biblebedtime.uk/download/?ct=site_guide_verses_sleep_t_qr",
+    "7395fcdf5ae24ed4"
+   ],
+   [
+    "https://biblebedtime.uk/download/?ct=site_guide_verses_sleep_qr",
+    "2aed67720377d2d1"
+   ]
+  ],
+  "/christian-sleep-app-comparison/": [
+   [
+    "https://biblebedtime.uk/download/?ct=site_compare_qr",
+    "4b2a43cd0903498a"
+   ]
+  ],
+  "/download/": [
+   [
+    "https://biblebedtime.uk/download/?ct=site_download_qr",
+    "/assets/download-qr-20261127.svg#9c0ceb1357f147ba"
+   ]
+  ],
+  "/": [
+   [
+    "https://biblebedtime.uk/download/?ct=site_home_hero_qr",
+    "ac9088acd62e4ac3"
+   ],
+   [
+    "https://biblebedtime.uk/download/?ct=site_home_hero_qr",
+    "ac9088acd62e4ac3"
+   ]
+  ],
+  "/psalms-for-sleep/": [
+   [
+    "https://biblebedtime.uk/download/?ct=site_guide_psalms_sleep_t_qr",
+    "65d58edeb302f4e6"
+   ],
+   [
+    "https://biblebedtime.uk/download/?ct=site_guide_psalms_sleep_t_qr",
+    "65d58edeb302f4e6"
+   ],
+   [
+    "https://biblebedtime.uk/download/?ct=site_guide_psalms_sleep_t_qr",
+    "65d58edeb302f4e6"
+   ],
+   [
+    "https://biblebedtime.uk/download/?ct=site_guide_psalms_sleep_qr",
+    "32021e0fbcd0cab1"
+   ]
+  ],
+  "/stories/": [
+   [
+    "https://biblebedtime.uk/download/?ct=site_stories_index_qr",
+    "3d67ca82bb08fb9c"
+   ]
+  ]
+ },
+ "jsonld": {
+  "/about/": [
+   "9dad0e1c926536fc"
+  ],
+  "/bedtime-prayers-for-adults/": [
+   "f0577c8e2e819f63",
+   "4e2b80be30ade13f",
+   "43bf81c61f1917fe"
+  ],
+  "/bible-bedtime-stories-for-kids/": [
+   "9f5b4301afea74b3",
+   "1f1571f43b46cf59",
+   "4cf3dc7ffc4796da"
+  ],
+  "/bible-sleep-stories/": [
+   "fc313a49c55c0a70",
+   "d4e701bdf833470a",
+   "9b25f2858a1bd6ab"
+  ],
+  "/bible-stories/": [
+   "4abfe1a4ef215a63",
+   "8ab7cfb5830b0679"
+  ],
+  "/bible-verses-for-sleep/": [
+   "e984640f74b1a9c0",
+   "dd1a3589cd0881d8",
+   "911fc42011f13f85"
+  ],
+  "/christian-sleep-app-comparison/": [
+   "53469849ff7dadb9",
+   "9cc2e282f3bdc95b",
+   "f892d9bb2c104a65"
+  ],
+  "/": [
+   "2f7b1543fd14b3c9",
+   "19e0140b15f173bc"
+  ],
+  "/psalms-for-sleep/": [
+   "848f2daafe67834c",
+   "64af88a1c9060f18",
+   "b5abfcb4465128c7"
+  ],
+  "/stories/beatitudes-on-the-mountain/": [
+   "bee72301ec5c352a",
+   "f3b4b28494c35fdc"
+  ],
+  "/stories/courage-through-the-night-1-hour/": [
+   "05daf6b521ef91f2",
+   "940def230e07586d"
+  ],
+  "/stories/daniel-lions-den/": [
+   "0d9d6250190580b4",
+   "1e9207c9fdda9419"
+  ],
+  "/stories/david-and-goliath/": [
+   "5f2524b34d4c24b3",
+   "e1c5a096bd851fa2"
+  ],
+  "/stories/elijah-still-small-voice/": [
+   "ce964edd9196e159",
+   "087bf90d6bb086b8"
+  ],
+  "/stories/esther-hidden-courage/": [
+   "e7999c0a8b47c8f9",
+   "cf5101a6e9753702"
+  ],
+  "/stories/fiery-furnace/": [
+   "9a0ac6b3345939e0",
+   "bc653da0512406a3"
+  ],
+  "/stories/genesis-creation-and-eden/": [
+   "17d882fff6ee1d54",
+   "3e4268e891f7a79f"
+  ],
+  "/stories/gideon-and-the-fleece/": [
+   "de125dc7847a6f82",
+   "c47e2d03a20a7f8a"
+  ],
+  "/stories/good-samaritan/": [
+   "c8dcf374a8210e53",
+   "d379ef62703d5441"
+  ],
+  "/stories/hannahs-prayer/": [
+   "deb21adb8fa06f59",
+   "8e103e19085d69e0"
+  ],
+  "/stories/": [
+   "1c39e31d1e79d7bc",
+   "d5aef143387c52e3"
+  ],
+  "/stories/jacobs-ladder/": [
+   "0083c5d894bfb707",
+   "5f1aa8a219f43fae"
+  ],
+  "/stories/jericho-the-quiet-march/": [
+   "4fa0cd2659bb5a2a",
+   "04303c57ec348ab2"
+  ],
+  "/stories/jesus-calms-the-storm/": [
+   "795aa18d9da84f30",
+   "60ac5e48b4516dd8"
+  ],
+  "/stories/john-the-baptist-prepares-the-way/": [
+   "7448fa576f00b0eb",
+   "51ab55db998a29a0"
+  ],
+  "/stories/jonah-and-mercy/": [
+   "c995a2ebe0e604a6",
+   "74b187ebe5154db6"
+  ],
+  "/stories/joseph-coat-and-promise/": [
+   "524ae6d34a6ffb5d",
+   "ac1890040f41aaf7"
+  ],
+  "/stories/loaves-and-fishes/": [
+   "9ad1ef290213ec5d",
+   "b89991c2a8622f3c"
+  ],
+  "/stories/mary-and-martha/": [
+   "bbb1fceba4a60328",
+   "5b793c61afe12ea5"
+  ],
+  "/stories/noah-ark-and-rain/": [
+   "186d0bab4e92b8fb",
+   "954a06796db1ec49"
+  ],
+  "/stories/prodigal-son/": [
+   "d9232258980c3d84",
+   "f7f2e1205f9adc76"
+  ],
+  "/stories/providence-hidden-in-plain-sight-1-hour/": [
+   "2e6246849f0241ce",
+   "f0b27f012bfcd3b7"
+  ],
+  "/stories/provision-bread-quiet-strength-1-hour/": [
+   "b87578141201ee4f",
+   "1da037b13cfe7be9"
+  ],
+  "/stories/psalm-23-the-shepherd/": [
+   "d607be015f77cd92",
+   "4b8c178f72f1c03d"
+  ],
+  "/stories/psalm-91-under-the-shadow/": [
+   "831ca8715513cbc6",
+   "b19ad98dfe0f3fad"
+  ],
+  "/stories/rest-listening-and-peace-1-hour/": [
+   "79f5d828b216d2cb",
+   "e5c297de557101f7"
+  ],
+  "/stories/ruth-where-you-go/": [
+   "8aeb5305b2d77827",
+   "1f8973b99dbab99b"
+  ],
+  "/stories/samuel-hears-god/": [
+   "2f199c2cfba41275",
+   "a313e469827c796b"
+  ],
+  "/stories/solomon-asks-for-wisdom/": [
+   "0e3c7c540ecb5b98",
+   "d0ad9bb7f1488bb7"
+  ],
+  "/stories/the-good-shepherd/": [
+   "80a527f6faa3eb7a",
+   "0973d6de75f5c52d"
+  ],
+  "/stories/the-road-to-emmaus/": [
+   "1772316d9c0905db",
+   "400526dac411c631"
+  ],
+  "/stories/the-transfiguration/": [
+   "12dc1cb864170e9a",
+   "0aacf4e2e33587c8"
+  ],
+  "/stories/the-woman-at-the-well/": [
+   "595f3e9c3162e6e8",
+   "59bde230236b8625"
+  ],
+  "/stories/through-the-sea-by-night/": [
+   "48c97b02dd6fa4af",
+   "c60c96e7f8ad5bce"
+  ]
+ }
+}

@@ -229,15 +229,25 @@ export function appleFamily(family: PageFamily): AppleFamily {
 export function appleFamilyLink(placementUrl: string, family: PageFamily): string {
   const url = new URL(placementUrl);
   if (`${url.origin}${url.pathname}` !== CAMPAIGN_BASE) return placementUrl;
-  const ct = url.searchParams.get('ct');
-  if (!ct) throw new Error(`App Store link has no campaign token: ${placementUrl}`);
-  const ppid = url.searchParams.get('ppid');
-  return `${CAMPAIGN_BASE}?pt=${PROVIDER_TOKEN}&ct=${appleFamily(family)}${ppid ? `&ppid=${ppid}` : ''}&mt=8`;
-}
-
-/** The placement token a placement link was built with (Play's utm_content). */
-export function placementOf(placementUrl: string): string | undefined {
-  return new URL(placementUrl).searchParams.get('ct') ?? undefined;
+  // Only the shape this site builds (pt, ct, optional ppid, mt=8, in that
+  // order, no fragment) is rewritten; anything else stops the build rather
+  // than silently dropping or reordering a parameter.
+  const keys = [...url.searchParams.keys()].join(',');
+  if (
+    url.hash
+    || !['pt,ct,mt', 'pt,ct,ppid,mt'].includes(keys)
+    || url.searchParams.get('pt') !== PROVIDER_TOKEN
+    || url.searchParams.get('mt') !== '8'
+    || !url.searchParams.get('ct')
+  ) {
+    throw new Error(`Unfamiliar App Store link shape: ${placementUrl}`);
+  }
+  url.searchParams.set('ct', appleFamily(family));
+  const rebuilt = url.toString();
+  // Replacing ct in place must leave every other byte as it was.
+  const strip = (s: string) => s.replace(/([?&])ct=[^&]*/, '$1ct=');
+  if (strip(rebuilt) !== strip(placementUrl)) throw new Error(`App Store link changed beyond ct: ${placementUrl}`);
+  return rebuilt;
 }
 
 // QR scans that land on /download/?ct=<printed token>: the printed tokens stay
