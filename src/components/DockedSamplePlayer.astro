@@ -6,7 +6,8 @@
 // labels and its end card stay in charge. It never starts anything by itself.
 //
 // Shown only while all of these hold: the reader pressed play since the bar
-// was last closed, the hero player is scrolled out of view, and neither the
+// was last closed, the hero player is scrolled out of view (less than 48px of
+// it shows below the sticky header), and neither the
 // header menu nor the store picker is open. Closing it pauses the sample and
 // keeps the position. When the sample ends it offers "Keep listening", which
 // brings the hero end card into view on request (never by itself); dismissing
@@ -72,20 +73,52 @@ const { title } = Astro.props;
     const overlayOpen = () => Boolean((menu && !menu.hidden) || (picker && !picker.hidden));
     const headerBottom = () => (header ? Math.max(0, header.getBoundingClientRect().bottom) : 0);
 
-    // Somewhere visible to put keyboard focus when the bar goes away under it:
-    // the first heading or paragraph of the page that is on screen now.
+    // Somewhere visible to put keyboard focus when the bar goes away under it,
+    // so the next Tab carries on from where the reader is: the first heading,
+    // paragraph or list item on screen now (in the page or its footer), or
+    // failing that the nearest one above the screen.
     const focusReadingPosition = () => {
       const top = headerBottom();
-      const spot = [...document.querySelectorAll<HTMLElement>('main h2, main h3, main p, main li')].find((el) => {
+      const bottom = window.innerHeight - (dock.hidden ? 0 : dock.offsetHeight);
+      const blocks = [...document.querySelectorAll<HTMLElement>('main h2, main h3, main p, main li, footer h2, footer p, footer li')]
+        .filter((el) => el.getBoundingClientRect().height > 0);
+      const spot = blocks.find((el) => {
         const r = el.getBoundingClientRect();
-        return r.height > 0 && r.top >= top && r.top < window.innerHeight - dock.offsetHeight;
-      }) ?? document.querySelector<HTMLElement>('main');
+        return r.top >= top && r.top < bottom;
+      }) ?? blocks.filter((el) => el.getBoundingClientRect().top < top).pop();
       if (!spot) return;
       if (!spot.hasAttribute('tabindex')) {
         spot.setAttribute('tabindex', '-1');
         spot.addEventListener('blur', () => spot.removeAttribute('tabindex'), { once: true });
       }
       spot.focus({ preventScroll: true });
+    };
+
+    // The hero player counts as in view only when its control (the play
+    // button, or the end card's heading once it has ended) is fully on screen
+    // below the sticky header, so focus can go back to something usable.
+    // True while the space kept for the bar is part of what is on screen.
+    let unpadPending = false;
+    const paddingHolds = () => {
+      const pad = parseFloat(getComputedStyle(document.body).paddingBottom) || 0;
+      return pad > 0 && window.scrollY + window.innerHeight > document.documentElement.scrollHeight - pad - 1;
+    };
+    const measureHero = () => {
+      if (unpadPending && !paddingHolds()) {
+        unpadPending = false;
+        document.body.classList.remove('has-dock');
+      }
+      const control = card.hidden ? endedTitle : heroBtn;
+      const r = control?.getBoundingClientRect();
+      const visible = Boolean(r && r.height > 0 && r.top >= headerBottom() - 1 && r.bottom <= window.innerHeight);
+      if (visible !== heroVisible) {
+        heroVisible = visible;
+        render();
+      }
+    };
+    let measuring = 0;
+    const queueMeasure = () => {
+      if (!measuring) measuring = requestAnimationFrame(() => { measuring = 0; measureHero(); });
     };
 
     const render = () => {
@@ -108,7 +141,16 @@ const { title } = Astro.props;
         return;
       }
       dock.hidden = !show;
-      document.body.classList.toggle('has-dock', show);
+      if (show) {
+        unpadPending = false;
+        document.body.classList.add('has-dock');
+      } else if (paddingHolds()) {
+        // At the foot of the page, dropping the bar's space would pull the
+        // page up under the reader; drop it once they scroll away from there.
+        unpadPending = true;
+      } else {
+        document.body.classList.remove('has-dock');
+      }
       if (show) {
         document.body.style.setProperty('--dock-h', `${dock.offsetHeight}px`);
       } else if (focusInside) {
@@ -131,10 +173,15 @@ const { title } = Astro.props;
       const onPlay = document.activeElement === btn;
       // After the hero player has swapped in its end card.
       window.setTimeout(() => {
+        measureHero();
         state = 'ended';
         render();
-        // The play button hides in the ended state; keep focus on the bar.
-        if (onPlay && !dock.hidden) more.focus({ preventScroll: true });
+        // The hero player hands focus over when it ended out of view (it had
+        // focus but its end card is off screen): keep focus where the reader is.
+        const handedOver = wrap.dataset.endedFocus === 'away';
+        delete wrap.dataset.endedFocus;
+        if ((onPlay || handedOver) && !dock.hidden) more.focus({ preventScroll: true });
+        else if (handedOver) focusReadingPosition();
       }, 0);
     });
     audio.addEventListener('error', retire);
@@ -153,17 +200,11 @@ const { title } = Astro.props;
       endedTitle?.focus({ preventScroll: true });
     });
 
-    let observer: IntersectionObserver | undefined;
-    const watch = () => {
-      observer?.disconnect();
-      observer = new IntersectionObserver(([entry]) => {
-        heroVisible = entry.isIntersecting;
-        render();
-      }, { rootMargin: `-${Math.round(headerBottom())}px 0px 0px 0px`, threshold: 0 });
-      observer.observe(wrap);
-    };
-    watch();
-    window.addEventListener('resize', watch);
+    window.addEventListener('scroll', queueMeasure, { passive: true });
+    window.addEventListener('resize', queueMeasure);
+    // The end card swapping in changes the player's height without a scroll.
+    new ResizeObserver(queueMeasure).observe(wrap);
+    measureHero();
     new ResizeObserver(() => {
       if (!dock.hidden) document.body.style.setProperty('--dock-h', `${dock.offsetHeight}px`);
     }).observe(dock);

@@ -51,6 +51,17 @@ const place = (page) => page.evaluate(() => {
   const h = [...document.querySelectorAll('main h2')].find((el) => { const r = el.getBoundingClientRect(); return r.top > 0 && r.top < window.innerHeight; });
   return h ? [h.textContent.trim(), Math.round(h.getBoundingClientRect().top)] : null;
 });
+// The first heading or paragraph below the sticky header (outside the player),
+// with its viewport top: what the reader is looking at.
+const reading = (page) => page.evaluate(() => {
+  const top = document.querySelector('header.site-header')?.getBoundingClientRect().bottom ?? 0;
+  const el = [...document.querySelectorAll('main h2, main h3, main p, main li')].find((e) => {
+    if (e.closest('[data-sample-wrap]')) return false;
+    const r = e.getBoundingClientRect();
+    return r.height > 0 && r.top >= top && r.top < window.innerHeight;
+  });
+  return el ? [el.textContent.trim().slice(0, 40), Math.round(el.getBoundingClientRect().top)] : null;
+});
 const fast = (page) => audio(page).evaluate((a) => { a.playbackRate = 4; });
 // Well past the hero player and the first prayer.
 const AWAY = 1500;
@@ -169,6 +180,102 @@ test.describe('docked player (browser)', () => {
     expect(await place(page)).toEqual(before);
     await expect(dock(page)).toBeVisible();
     await expect(dock(page).locator('[data-dock-more]')).toBeVisible();
+  });
+
+  // Review case: the sample ends with the reader only just past the hero, so
+  // the taller end card used to pull the page back up to the top.
+  for (const offset of [20, 100, 800]) {
+    test(`ending ${offset}px past the hero (focus on the hero button, reduced motion) leaves the reader where they are`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await open(page);
+      const hero = page.locator('[data-guide-hero-action] .sample-play');
+      await hero.focus();
+      await page.keyboard.press('Enter');
+      await expect.poll(() => audio(page).evaluate((a) => a.currentTime)).toBeGreaterThan(0);
+      const wrapBottom = await page.locator('[data-guide-hero-action] [data-sample-wrap]').evaluate((w) => w.getBoundingClientRect().bottom + window.scrollY);
+      await scrollTo(page, Math.round(wrapBottom + offset));
+      await expect(dock(page)).toBeVisible();
+      const before = await reading(page);
+      expect(before).not.toBeNull();
+      await audio(page).evaluate((a) => { a.playbackRate = 8; });
+      await expect(dock(page)).toHaveAttribute('data-state', 'ended', { timeout: 15_000 });
+      await page.waitForTimeout(500);
+      const after = await reading(page);
+      expect(after?.[0]).toBe(before[0]);
+      expect(Math.abs(after[1] - before[1]), JSON.stringify({ before, after })).toBeLessThanOrEqual(1);
+      await expect(dock(page)).toBeVisible();
+      await expect(dock(page).locator('[data-dock-more]')).toBeVisible();
+      // Focus stays where the reader can see it: the bar's Keep listening.
+      const f = await focused(page);
+      expect(f.text, JSON.stringify(f)).toBe('Keep listening');
+      expect(f.onScreen).toBe(true);
+      // Only on request does the page go to the end card.
+      await page.keyboard.press('Enter');
+      await expect(page.locator('[data-guide-hero-action] [data-sample-ended-title]')).toBeFocused();
+      await expect.poll(async () => (await focused(page)).onScreen).toBe(true);
+    });
+  }
+
+  test('the bar stays until the hero play button itself is clear of the sticky header', async ({ page }) => {
+    await open(page);
+    await playThenScrollAway(page);
+    await dock(page).locator('[data-dock-play]').focus();
+    const at = await page.evaluate(() => {
+      const b = document.querySelector('[data-guide-hero-action] .sample-play').getBoundingClientRect();
+      return { top: b.top + window.scrollY, bottom: b.bottom + window.scrollY, header: document.querySelector('header.site-header').getBoundingClientRect().bottom };
+    });
+    // Button 2px out from under the header, then half out: not usable, the bar stays.
+    for (const shown of [2, Math.round((at.bottom - at.top) / 2)]) {
+      await scrollTo(page, Math.round(at.bottom - at.header - shown));
+      await page.waitForTimeout(250);
+      await expect(dock(page), `${shown}px shown`).toBeVisible();
+      await expect(dock(page).locator('[data-dock-play]')).toBeFocused();
+    }
+    // The whole button below the header: the bar steps aside and focus goes
+    // to that button, on screen.
+    await scrollTo(page, Math.round(at.top - at.header - 4));
+    await expect(dock(page)).toBeHidden();
+    await expect(page.locator('[data-guide-hero-action] .sample-play')).toBeFocused();
+    expect((await focused(page)).onScreen).toBe(true);
+  });
+
+  test('closing the bar at the footer keeps focus and the next Tab there', async ({ page }) => {
+    await open(page);
+    await playThenScrollAway(page);
+    await scrollTo(page, 999_999);
+    await page.waitForTimeout(250);
+    await expect(dock(page)).toBeVisible();
+    const y = await scrollY(page);
+    await dock(page).locator('[data-dock-close]').focus();
+    await page.keyboard.press('Enter');
+    await expect(dock(page)).toBeHidden();
+    const f = await focused(page);
+    expect(f.onScreen, JSON.stringify(f)).toBe(true);
+    expect(f.tag).not.toMatch(/^(BODY|MAIN)$/);
+    await page.keyboard.press('Tab');
+    await page.waitForTimeout(300);
+    const next = await page.evaluate(() => {
+      const el = document.activeElement;
+      const r = el.getBoundingClientRect();
+      return { tag: el.tagName, inFooter: Boolean(el.closest('footer')), top: Math.round(r.top), h: window.innerHeight };
+    });
+    expect(next.tag, JSON.stringify(next)).toBe('A');
+    expect(next.inFooter, JSON.stringify(next)).toBe(true);
+    expect(next.top).toBeGreaterThanOrEqual(0);
+    expect(next.top).toBeLessThan(next.h);
+    expect(Math.abs((await scrollY(page)) - y)).toBeLessThanOrEqual(2);
+  });
+
+  test('closing the bar by mouse at the footer also keeps the place', async ({ page }) => {
+    await open(page);
+    await playThenScrollAway(page);
+    await scrollTo(page, 999_999);
+    await page.waitForTimeout(250);
+    const y = await scrollY(page);
+    await dock(page).locator('[data-dock-close]').click();
+    await expect(dock(page)).toBeHidden();
+    expect((await focused(page)).onScreen).toBe(true);
+    expect(Math.abs((await scrollY(page)) - y)).toBeLessThanOrEqual(2);
   });
 
   test('a dismissed end card retires the bar: no Keep listening for a card that is gone', async ({ page }) => {

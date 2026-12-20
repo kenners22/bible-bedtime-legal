@@ -149,6 +149,15 @@ const endedBody = free
 
   const allAudios = [...document.querySelectorAll<HTMLAudioElement>('[data-sample-audio]')];
 
+  // The first heading, paragraph or list item that starts on screen below the
+  // sticky header (outside the sample players), as a fixed point to hold.
+  const readingAnchor = (top: number) =>
+    [...document.querySelectorAll<HTMLElement>('h1, h2, h3, p, li')].find((el) => {
+      if (el.closest('[data-sample-wrap], [data-dock]')) return false;
+      const r = el.getBoundingClientRect();
+      return r.height > 0 && r.top >= top && r.top < window.innerHeight;
+    }) ?? null;
+
   for (const wrap of document.querySelectorAll<HTMLElement>('[data-sample-wrap]')) {
     const card = wrap.querySelector<HTMLElement>('[data-sample]')!;
     const button = card.querySelector<HTMLButtonElement>('.sample-play')!;
@@ -227,14 +236,34 @@ const endedBody = free
     audio.addEventListener('timeupdate', tick);
     audio.addEventListener('ended', () => {
       const hadFocus = card.contains(document.activeElement);
+      const keepPlace = wrap.hasAttribute('data-keep-place');
+      // Measured before the taller end card swaps in: the player counts as in
+      // view only when all of it is below the sticky header and on screen.
+      const box = card.getBoundingClientRect();
+      const headerEl = document.querySelector<HTMLElement>('header.site-header');
+      const top = headerEl ? Math.max(0, headerEl.getBoundingClientRect().bottom) : 0;
+      const inView = box.top >= top && box.bottom <= window.innerHeight;
+      // With keepPlace and the player out of view, hold whatever the reader is
+      // looking at still while the end card changes the height above it.
+      const anchor = keepPlace && !inView ? readingAnchor(top) : null;
+      const anchorTop = anchor?.getBoundingClientRect().top ?? 0;
+      // One correction only (ours), the same in every browser.
+      const root = document.documentElement;
+      if (anchor) root.style.overflowAnchor = 'none';
       audio.currentTime = 0;
       reset();
       card.hidden = true;
       if (endedBar) endedBar.hidden = false;
+      if (anchor) {
+        const shift = anchor.getBoundingClientRect().top - anchorTop;
+        if (Math.abs(shift) >= 1) window.scrollBy({ top: shift, behavior: 'instant' });
+        requestAnimationFrame(() => root.style.removeProperty('overflow-anchor'));
+      }
       if (hadFocus) {
-        const box = wrap.getBoundingClientRect();
-        const away = box.bottom <= 0 || box.top >= window.innerHeight;
-        endedHeading?.focus({ preventScroll: wrap.hasAttribute('data-keep-place') && away });
+        // Out of view with keepPlace, the docked bar takes focus (on screen);
+        // otherwise the end card's heading does.
+        if (keepPlace && !inView) wrap.dataset.endedFocus = 'away';
+        else endedHeading?.focus();
       }
       if (live) live.textContent = `${endedTitle} ${endedCopy}`;
     });
