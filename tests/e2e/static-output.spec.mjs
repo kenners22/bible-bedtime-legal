@@ -320,12 +320,18 @@ test.describe('static output contract', () => {
     expect(spanishPrivacy).not.toContain('utm_');
   });
 
-  test('every English App Store link is a tracked campaign link with a placement token', () => {
+  test('every English App Store link is a tracked campaign link with a family ct and a placement token', () => {
     const htmlFiles = listFiles(dist, (filePath) => filePath.endsWith('.html'))
       .filter((filePath) => !/[\\/](app|platform-info|callback|meta-ads-oauth|privacy[\\/]bible-bedtime-espanol-ios)[\\/]/.test(filePath));
     const campaigns = new Set();
+    const families = new Set();
     for (const filePath of htmlFiles) {
       const html = fs.readFileSync(filePath, 'utf8');
+      // Placement tokens live on each App Store badge's data-ct (Google Play's utm_content).
+      for (const m of html.matchAll(/<a\b[^>]*href="https:\/\/apps\.apple\.com\/app\/apple-store\/[^"]+"[^>]*>/g)) {
+        const placement = m[0].match(/data-ct="([a-z0-9_]+)"/)?.[1];
+        if (placement) campaigns.add(placement);
+      }
       const hrefs = [...html.matchAll(/href="(https:\/\/apps\.apple\.com\/[^"]+)"/g)].map((m) => m[1].replaceAll('&amp;', '&'));
       for (const href of hrefs) {
         const url = new URL(href);
@@ -338,10 +344,12 @@ test.describe('static output contract', () => {
         expect(url.searchParams.get('pt'), `${filePath} ${href}`).toBe('128800181');
         expect(url.searchParams.get('mt'), `${filePath} ${href}`).toBe('8');
         const ct = url.searchParams.get('ct');
-        expect(ct, `${filePath} ${href}`).toMatch(/^site_[a-z0-9_]{1,25}$/);
-        campaigns.add(ct);
+        // One of seven reader-intent families (App Store Connect privacy thresholds).
+        expect(['site_prayers', 'site_sleep_stories', 'site_psalms_verses', 'site_kids', 'site_stories', 'site_home', 'site_download'], `${filePath} ${href}`).toContain(ct);
+        families.add(ct);
       }
     }
+    expect(families.size).toBe(7);
     for (const ct of [
       'site_header',
       'site_home_hero',

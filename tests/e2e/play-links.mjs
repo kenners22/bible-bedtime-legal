@@ -50,3 +50,34 @@ export function parsePlay(href) {
     || href !== playUrl(family, placement)) return null;
   return { family, placement };
 }
+
+// Apple campaign families: every English App Store link carries the family of
+// the page it is on (QR scans: the page the code was printed on), written out
+// independently of src/lib/appstore.ts.
+export const APPLE_FAMILIES = ['site_prayers', 'site_sleep_stories', 'site_psalms_verses', 'site_kids', 'site_stories', 'site_home', 'site_download'];
+export const APPLE_FAMILY_BY_PLAY = {
+  site_home: 'site_home',
+  site_download: 'site_download',
+  site_stories: 'site_stories',
+  site_guide_prayers: 'site_prayers',
+  site_guide_psalms_sleep: 'site_psalms_verses',
+  site_guide_sleep_stories: 'site_sleep_stories',
+  site_guide_verses_sleep: 'site_psalms_verses',
+  site_kids: 'site_kids',
+  site_compare: 'site_sleep_stories',
+  site_daily: 'site_psalms_verses',
+  site_other: 'site_home',
+};
+export const appleFamilyFor = (route) => APPLE_FAMILY_BY_PLAY[familyFor(route)];
+export const PPID = {
+  psalms: 'fe89002d-946b-4bc9-b981-d5663935c1bf',
+  adults: '1d9bac35-aca3-441c-9731-674d291d9b08',
+  families: '722af402-73d0-48d1-be7f-f50c50aef4bf',
+  daily: 'cd4c6bd7-c68c-4dcf-9ae9-35d0a3556df6',
+};
+export function appleUrl(family, ppid) {
+  return `https://apps.apple.com/app/apple-store/id6773492861?pt=128800181&ct=${family}${ppid ? `&ppid=${ppid}` : ''}&mt=8`;
+}
+// The header, picker and menu keep their destination (the default App Store page, no ppid); only ct is grouped.
+export const headerAppleUrlFor = (route) => appleUrl(appleFamilyFor(route));
+export const appleCt = (href) => new URL(href).searchParams.get('ct');

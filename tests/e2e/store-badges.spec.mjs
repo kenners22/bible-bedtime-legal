@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { playUrlFor } from './play-links.mjs';
+import { appleFamilyFor, playUrlFor } from './play-links.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const dist = path.join(root, 'dist');
@@ -177,7 +177,7 @@ test.describe('store badges on phones', () => {
           }
           await expect(row.locator('a[data-store="apple"]')).toHaveAttribute('data-ct', ct);
           await expect(row.locator('a[data-store="play"]')).toHaveAttribute('href', playUrlFor(route, ct));
-          expect(new URL(await row.locator('a[data-store="apple"]').getAttribute('href')).searchParams.get('ct')).toBe(ct);
+          expect(new URL(await row.locator('a[data-store="apple"]').getAttribute('href')).searchParams.get('ct')).toBe(appleFamilyFor(route));
         } finally {
           await page.close();
         }

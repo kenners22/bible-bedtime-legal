@@ -6,7 +6,7 @@ import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
-import { playUrlFor } from './play-links.mjs';
+import { appleFamilyFor, headerAppleUrlFor, playUrlFor } from './play-links.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const dist = path.join(root, 'dist');
@@ -191,7 +191,9 @@ test.describe('all five landing pages: first screen on iPhone, Android and deskt
       await expect(headerApple).toHaveAccessibleName('Download Bible Bedtimes on the App Store');
       await expect(headerApple.locator('img')).toHaveAttribute('src', '/assets/badges/app-store.svg');
       expect(Math.round((await headerApple.locator('img').boundingBox()).height)).toBe(40);
-      expect(new URL(await headerApple.getAttribute('href')).searchParams.get('ct')).toBe('site_header');
+      // Page-aware header: this page's Apple family and custom product page; the placement stays site_header.
+      await expect(headerApple).toHaveAttribute('href', headerAppleUrlFor(item.route));
+      await expect(headerApple).toHaveAttribute('data-ct', 'site_header');
 
       const playerBox = await player.boundingBox();
       expect(playerBox.y + playerBox.height, `${item.route} player bottom <= ${IPHONE_FOLD}`).toBeLessThanOrEqual(IPHONE_FOLD);
@@ -213,15 +215,18 @@ test.describe('all five landing pages: first screen on iPhone, Android and deskt
 
         const href = new URL(await storeBtn.getAttribute('href'));
         expect(href.searchParams.get('pt')).toBe('128800181');
-        expect(href.searchParams.get('ct')).toBe(item.topCt);
-        expect(href.searchParams.get('ct').length).toBeLessThanOrEqual(30);
+        expect(href.searchParams.get('ct')).toBe(appleFamilyFor(item.route));
+        await expect(storeBtn).toHaveAttribute('data-ct', item.topCt);
         expect(href.searchParams.get('ppid')).toBe(item.ppid);
         expect(href.searchParams.get('mt')).toBe('8');
 
-        // Bottom/inline app panel keeps the historical campaign token, separate from the first-screen _top token.
-        const panelHref = new URL(await page.locator('aside.app-panel a[data-store="apple"]').getAttribute('href'));
-        expect(panelHref.searchParams.get('ct')).toBe(item.ct);
-        expect(panelHref.searchParams.get('ct')).not.toBe(item.topCt);
+        // Bottom/inline app panel keeps its own placement (Play utm_content), separate from the first-screen _top
+        // placement; on Apple both carry the page's family.
+        const panelApple = page.locator('aside.app-panel a[data-store="apple"]');
+        const panelHref = new URL(await panelApple.getAttribute('href'));
+        expect(panelHref.searchParams.get('ct')).toBe(appleFamilyFor(item.route));
+        await expect(panelApple).toHaveAttribute('data-ct', item.ct);
+        expect(item.ct).not.toBe(item.topCt);
         expect(panelHref.searchParams.get('ppid')).toBe(item.ppid);
         await expect(page.locator('aside.app-panel a[data-store="play"]')).toHaveAttribute('href', playUrlFor(item.route, item.ct));
       } else {
@@ -279,7 +284,8 @@ test.describe('all five landing pages: first screen on iPhone, Android and deskt
 
         const href = new URL(await iosBtn.getAttribute('href'));
         expect(href.searchParams.get('pt')).toBe('128800181');
-        expect(href.searchParams.get('ct')).toBe(item.topCt);
+        expect(href.searchParams.get('ct')).toBe(appleFamilyFor(item.route));
+        await expect(iosBtn).toHaveAttribute('data-ct', item.topCt);
         expect(href.searchParams.get('ppid')).toBe(item.ppid);
         expect(href.searchParams.get('mt')).toBe('8');
       } else {
@@ -402,8 +408,8 @@ test.describe('finished end-of-sample card on guides and home', () => {
       await expect(playLink).toHaveAttribute('href', playUrlFor(item.route, `${item.ct}_end`));
       const href = new URL(await barLink.getAttribute('href'));
       expect(href.searchParams.get('pt')).toBe('128800181');
-      expect(href.searchParams.get('ct')).toBe(`${item.ct}_end`);
-      expect(href.searchParams.get('ct').length).toBeLessThanOrEqual(30);
+      expect(href.searchParams.get('ct')).toBe(appleFamilyFor(item.route));
+      await expect(barLink).toHaveAttribute('data-ct', `${item.ct}_end`);
       expect(href.searchParams.get('ppid')).toBe(item.ppid);
       expect(href.searchParams.get('mt')).toBe('8');
 
@@ -530,7 +536,8 @@ test.describe('Psalms guide playable chips', () => {
     await expect(page.locator('[data-early-cta]')).toBeHidden();
 
     const href = new URL(await ended91.locator('a.store-badge--apple').getAttribute('href'));
-    expect(href.searchParams.get('ct')).toBe('site_guide_psalms_sleep_end');
+    expect(href.searchParams.get('ct')).toBe('site_psalms_verses');
+    await expect(ended91.locator('a.store-badge--apple')).toHaveAttribute('data-ct', 'site_guide_psalms_sleep_end');
     expect(href.searchParams.get('ppid')).toBe('fe89002d-946b-4bc9-b981-d5663935c1bf');
 
     // Tapping Psalm 23 closes the Psalm 91 end card, restores the early CTA and plays Psalm 23.
@@ -564,7 +571,7 @@ test.describe('Psalms guide playable chips', () => {
 test.describe('Adult prayer guide', () => {
   const route = '/bedtime-prayers-for-adults/';
   const placement = 'site_guide_prayers_after1';
-  const apple = `https://apps.apple.com/app/apple-store/id6773492861?pt=128800181&ct=${placement}&ppid=1d9bac35-aca3-441c-9731-674d291d9b08&mt=8`;
+  const apple = 'https://apps.apple.com/app/apple-store/id6773492861?pt=128800181&ct=site_prayers&ppid=1d9bac35-aca3-441c-9731-674d291d9b08&mt=8';
   const play = playUrlFor(route, placement);
 
   test('six linked prayers retain their gold phrases and one invitation follows the first Amen', async ({ page }) => {
@@ -789,7 +796,8 @@ test.describe('laptop QR codes: built at build time, visible on desktop, hidden 
         expect(siblingUrl.searchParams.get('ppid')).toBe(item.expectedPpid);
         expect(siblingUrl.searchParams.get('mt')).toBe('8');
         const expectedSiblingCt = isEarly ? `${item.expectedCt}_top` : item.expectedCt;
-        expect(siblingUrl.searchParams.get('ct')).toBe(expectedSiblingCt);
+        expect(siblingUrl.searchParams.get('ct')).toBe(appleFamilyFor(item.route));
+        expect(await qr.evaluate((el) => el.closest('[data-app-cta]')?.querySelector('a[data-store="apple"]')?.getAttribute('data-ct'))).toBe(expectedSiblingCt);
       }
       // Every resting QR on the page carries a distinct campaign token.
       expect(new Set(qrCts).size, `${item.route} QR tokens ${qrCts}`).toBe(qrCts.length);

@@ -11,6 +11,8 @@ interface Props {
 const { locale = 'en' } = Astro.props;
 const isSpanish = locale === 'es';
 const currentPath = Astro.url.pathname.replace(/\/?$/, '/');
+// Placement link; StoreBadge gives it this page's Apple family as ct. The
+// destination (default App Store page, no ppid) is unchanged.
 const headerAppleUrl = appStoreLink('site_header');
 // The header on a guide credits that guide's family on Google Play.
 const headerPlayUrl = playStoreLink('site_header', pageFamily(Astro.url.pathname));
