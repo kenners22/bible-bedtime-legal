@@ -1,0 +1,307 @@
+---
+// A small listening bar for the guide hero's two-minute sample, docked to the
+// bottom of the screen (a card at the bottom right on wide screens) while the
+// reader scrolls on after pressing play. It has no audio of its own: its play
+// button presses the hero player's button, so the one <audio> element, its
+// labels and its end card stay in charge. It never starts anything by itself.
+//
+// Shown only while all of these hold: the reader pressed play since the bar
+// was last closed, the hero player is scrolled out of view, and neither the
+// header menu nor the store picker is open. Closing it pauses the sample and
+// keeps the position. When the sample ends it offers "Keep listening", which
+// brings the hero end card into view on request (never by itself); dismissing
+// that end card or returning to the page from the cache retires the bar.
+// Without JavaScript it stays hidden.
+interface Props {
+  title: string;
+}
+const { title } = Astro.props;
+---
+<section class="dock" data-dock hidden data-state="paused" aria-label={`Audio player: ${title}`}>
+  <div class="dock-row">
+    <button type="button" class="dock-btn" data-dock-play aria-label={`Play ${title}`}>
+      <svg class="dock-i-play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" fill="currentColor" /></svg>
+      <svg class="dock-i-pause" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" /><rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" /></svg>
+    </button>
+    <div class="dock-m">
+      <p class="dock-title">{title}</p>
+      <p class="dock-sub">
+        <span class="dock-what" data-dock-what>First two minutes<span class="dock-long"> · read aloud</span></span>
+        <span class="dock-time"><span class="sr-only">Time left: </span><span data-dock-time></span></span>
+      </p>
+      <span class="dock-track" aria-hidden="true"><i data-dock-fill></i></span>
+    </div>
+    <button type="button" class="dock-more" data-dock-more>Keep listening</button>
+    <button type="button" class="dock-x" data-dock-close aria-label={`Close player and pause ${title}`}>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" /></svg>
+    </button>
+  </div>
+</section>
+
+<script>
+  const dock = document.querySelector<HTMLElement>('[data-dock]');
+  const wrap = document.querySelector<HTMLElement>('[data-guide-hero-action] [data-sample-wrap]');
+  if (dock && wrap) {
+    // Out of the page flow's stacking contexts, so it sits above the content.
+    document.body.append(dock);
+    const card = wrap.querySelector<HTMLElement>('[data-sample]')!;
+    const audio = wrap.querySelector<HTMLAudioElement>('[data-sample-audio]')!;
+    const heroBtn = card.querySelector<HTMLButtonElement>('.sample-play')!;
+    const heroTime = card.querySelector<HTMLElement>('[data-sample-time]')!;
+    const heroFill = card.querySelector<HTMLElement>('[data-sample-fill]')!;
+    const ended = wrap.querySelector<HTMLElement>('[data-sample-ended]');
+    const endedTitle = ended?.querySelector<HTMLElement>('[data-sample-ended-title]') ?? null;
+    const dismiss = wrap.querySelector<HTMLButtonElement>('[data-sample-dismiss]');
+    const header = document.querySelector<HTMLElement>('header.site-header');
+    const menu = document.getElementById('site-menu');
+    const picker = document.getElementById('store-picker');
+    const btn = dock.querySelector<HTMLButtonElement>('[data-dock-play]')!;
+    const more = dock.querySelector<HTMLButtonElement>('[data-dock-more]')!;
+    const close = dock.querySelector<HTMLButtonElement>('[data-dock-close]')!;
+    const what = dock.querySelector<HTMLElement>('[data-dock-what]')!;
+    const whatPlaying = what.innerHTML;
+    const time = dock.querySelector<HTMLElement>('[data-dock-time]')!;
+    const fill = dock.querySelector<HTMLElement>('[data-dock-fill]')!;
+    const title = card.dataset.title ?? '';
+
+    let engaged = false; // play pressed since the bar was last closed or retired
+    let heroVisible = true;
+    let state: 'paused' | 'playing' | 'ended' = 'paused';
+    const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const endCardShown = () => Boolean(ended && !ended.hidden);
+    const overlayOpen = () => Boolean((menu && !menu.hidden) || (picker && !picker.hidden));
+    const headerBottom = () => (header ? Math.max(0, header.getBoundingClientRect().bottom) : 0);
+
+    // Somewhere visible to put keyboard focus when the bar goes away under it:
+    // the first heading or paragraph of the page that is on screen now.
+    const focusReadingPosition = () => {
+      const top = headerBottom();
+      const spot = [...document.querySelectorAll<HTMLElement>('main h2, main h3, main p, main li')].find((el) => {
+        const r = el.getBoundingClientRect();
+        return r.height > 0 && r.top >= top && r.top < window.innerHeight - dock.offsetHeight;
+      }) ?? document.querySelector<HTMLElement>('main');
+      if (!spot) return;
+      if (!spot.hasAttribute('tabindex')) {
+        spot.setAttribute('tabindex', '-1');
+        spot.addEventListener('blur', () => spot.removeAttribute('tabindex'), { once: true });
+      }
+      spot.focus({ preventScroll: true });
+    };
+
+    const render = () => {
+      // An ended sample keeps the bar only while its end card is there to go to.
+      const show = engaged && !heroVisible && !overlayOpen() && (state !== 'ended' || endCardShown());
+      const focusInside = dock.contains(document.activeElement);
+      dock.dataset.state = state;
+      btn.setAttribute('aria-label', `${state === 'playing' ? 'Pause' : 'Play'} ${title}`);
+      if (state === 'ended') {
+        what.textContent = 'Finished';
+        time.textContent = '';
+      } else {
+        if (what.textContent === 'Finished') what.innerHTML = whatPlaying;
+        time.textContent = heroTime.textContent;
+      }
+      fill.style.width = heroFill.style.width || '0%';
+      if (dock.hidden === !show) {
+        // No change in visibility; keep focus off controls that just hid.
+        if (show && state === 'ended' && document.activeElement === btn) more.focus({ preventScroll: true });
+        return;
+      }
+      dock.hidden = !show;
+      document.body.classList.toggle('has-dock', show);
+      if (show) {
+        document.body.style.setProperty('--dock-h', `${dock.offsetHeight}px`);
+      } else if (focusInside) {
+        // The bar left while focus was in it: put focus where the reader is.
+        if (heroVisible) (card.hidden ? endedTitle ?? heroBtn : heroBtn).focus({ preventScroll: true });
+        else focusReadingPosition();
+      }
+    };
+
+    const retire = () => {
+      engaged = false;
+      if (state === 'ended') state = 'paused';
+      render();
+    };
+
+    audio.addEventListener('play', () => { engaged = true; state = 'playing'; render(); });
+    audio.addEventListener('pause', () => { if (state !== 'ended') state = 'paused'; render(); });
+    audio.addEventListener('timeupdate', () => { if (!dock.hidden) render(); });
+    audio.addEventListener('ended', () => {
+      const onPlay = document.activeElement === btn;
+      // After the hero player has swapped in its end card.
+      window.setTimeout(() => {
+        state = 'ended';
+        render();
+        // The play button hides in the ended state; keep focus on the bar.
+        if (onPlay && !dock.hidden) more.focus({ preventScroll: true });
+      }, 0);
+    });
+    audio.addEventListener('error', retire);
+    dismiss?.addEventListener('click', retire);
+    window.addEventListener('pageshow', (e) => { if (e.persisted) { state = 'paused'; retire(); } });
+
+    btn.addEventListener('click', () => heroBtn.click());
+    close.addEventListener('click', () => {
+      engaged = false;
+      if (!audio.paused) audio.pause();
+      render();
+    });
+    more.addEventListener('click', () => {
+      if (!ended || ended.hidden) return retire();
+      ended.scrollIntoView({ block: 'center', behavior: reduceMotion() ? 'instant' : 'smooth' });
+      endedTitle?.focus({ preventScroll: true });
+    });
+
+    let observer: IntersectionObserver | undefined;
+    const watch = () => {
+      observer?.disconnect();
+      observer = new IntersectionObserver(([entry]) => {
+        heroVisible = entry.isIntersecting;
+        render();
+      }, { rootMargin: `-${Math.round(headerBottom())}px 0px 0px 0px`, threshold: 0 });
+      observer.observe(wrap);
+    };
+    watch();
+    window.addEventListener('resize', watch);
+    new ResizeObserver(() => {
+      if (!dock.hidden) document.body.style.setProperty('--dock-h', `${dock.offsetHeight}px`);
+    }).observe(dock);
+    for (const el of [menu, picker]) {
+      if (el) new MutationObserver(render).observe(el, { attributes: true, attributeFilter: ['hidden'] });
+    }
+  }
+</script>
+
+<style is:global>
+  /* Below the sticky header (z-50) with its menu and store picker. */
+  .dock {
+    position: fixed;
+    z-index: 40;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 0.625rem 0.75rem calc(0.625rem + env(safe-area-inset-bottom));
+    background: rgba(7, 20, 38, 0.97);
+    border-top: 1px solid rgba(215, 168, 74, 0.35);
+    box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.35);
+    color: #F8F3E8;
+    transform: translateY(0);
+    transition: transform 0.22s ease-out, opacity 0.22s ease-out;
+  }
+  .dock[hidden] {
+    display: block;
+    transform: translateY(110%);
+    opacity: 0;
+    pointer-events: none;
+    visibility: hidden;
+    transition: transform 0.2s ease-in, opacity 0.2s ease-in, visibility 0s 0.2s;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dock,
+    .dock[hidden] { transition: none; }
+  }
+  /* Close stays in the top right corner; with large text "Keep listening" wraps below. */
+  .dock-row {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    max-width: 760px;
+    margin: 0 auto;
+    padding-right: calc(44px + 0.5rem);
+  }
+  .dock-btn {
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 9999px;
+    color: #0B1F36;
+    background: #D7A84A;
+  }
+  .dock-btn svg { width: 24px; height: 24px; }
+  .dock-i-play { margin-left: 2px; }
+  .dock-btn:focus-visible,
+  .dock-x:focus-visible,
+  .dock-more:focus-visible { outline: 2px solid #E4C36F; outline-offset: 3px; }
+  .dock .dock-i-pause,
+  .dock[data-state='playing'] .dock-i-play { display: none; }
+  .dock[data-state='playing'] .dock-i-pause { display: block; }
+  .dock-m { flex: 1 1 6rem; min-width: 0; }
+  .dock-title {
+    margin: 0;
+    font-size: 0.906rem;
+    font-weight: 600;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .dock-sub {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin: 1px 0 6px;
+    font-size: 0.781rem;
+    line-height: 1.3;
+    color: rgba(248, 243, 232, 0.78);
+  }
+  .dock-what { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dock-time { flex-shrink: 0; font-variant-numeric: tabular-nums; }
+  @media (max-width: 389px) {
+    .dock-long { display: none; }
+  }
+  .dock-track {
+    display: block;
+    height: 4px;
+    overflow: hidden;
+    border-radius: 9999px;
+    background: rgba(248, 243, 232, 0.16);
+  }
+  .dock-track i { display: block; width: 0; height: 100%; background: #D7A84A; }
+  .dock-x {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 9999px;
+    color: rgba(248, 243, 232, 0.8);
+  }
+  .dock-x svg { width: 20px; height: 20px; }
+  .dock-more {
+    display: none;
+    min-height: 44px;
+    padding: 0.625rem 0.875rem;
+    border: 1px solid rgba(215, 168, 74, 0.5);
+    border-radius: 9999px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    color: #E4C36F;
+  }
+  .dock[data-state='ended'] .dock-more { display: inline-block; }
+  .dock[data-state='ended'] .dock-btn,
+  .dock[data-state='ended'] .dock-track { display: none; }
+  @media (min-width: 1024px) {
+    .dock {
+      left: auto;
+      right: 24px;
+      bottom: 24px;
+      width: 420px;
+      padding: 0.75rem 0.875rem;
+      border: 1px solid rgba(215, 168, 74, 0.35);
+      border-radius: 18px;
+    }
+  }
+  body.has-dock { padding-bottom: var(--dock-h, 0px); }
+  @media (min-width: 1024px) {
+    body.has-dock { padding-bottom: calc(var(--dock-h, 0px) + 24px); }
+  }
+</style>

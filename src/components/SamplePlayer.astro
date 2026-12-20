@@ -30,6 +30,12 @@ interface Props {
   label?: string;
   /** Compact single-row layout for the home hero and Psalms chip player. */
   slim?: boolean;
+  /**
+   * When the sample ends while the reader has scrolled away, leave the page
+   * where it is instead of bringing the end card into view (a docked player
+   * offers the way back).
+   */
+  keepPlace?: boolean;
 }
 
 const {
@@ -43,6 +49,7 @@ const {
   mobileHeading,
   label,
   slim = false,
+  keepPlace = false,
 } = Astro.props;
 
 const total = clock(sample.seconds);
@@ -54,7 +61,7 @@ const endedBody = free
   ? `The whole ${minWord(totalMinutes)} are free in the app. No subscription needed.`
   : `The other ${minWord(remainingMinutes)} are in the app with Premium: ${TRIAL_TERMS}`;
 ---
-<div class:list={['sample-wrap', slim && 'sample-wrap-slim']} data-sample-wrap hidden>
+<div class:list={['sample-wrap', slim && 'sample-wrap-slim']} data-sample-wrap data-keep-place={keepPlace ? '' : undefined} hidden>
   <div
     class:list={['sample panel', slim && 'sample-slim']}
     data-sample
@@ -224,7 +231,11 @@ const endedBody = free
       reset();
       card.hidden = true;
       if (endedBar) endedBar.hidden = false;
-      if (hadFocus) endedHeading?.focus();
+      if (hadFocus) {
+        const box = wrap.getBoundingClientRect();
+        const away = box.bottom <= 0 || box.top >= window.innerHeight;
+        endedHeading?.focus({ preventScroll: wrap.hasAttribute('data-keep-place') && away });
+      }
       if (live) live.textContent = `${endedTitle} ${endedCopy}`;
     });
     audio.addEventListener('error', fail);
